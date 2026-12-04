@@ -1,6 +1,6 @@
 ---
 name: senior-design-review
-description: Review a website you built (UI + code, any framework) like a senior designer, judged for its industry and audience. Space use (empty bands, gaps, edges, columns, first screen), hierarchy, type, color, imagery, hover and icon details, many resolutions. Scored fixes.
+description: Review a website you built (UI + code, any framework) like a senior designer, judged for its industry and audience. First a basics gate (menus/popups off-screen or clipped, cut or overlapping text, see-through header gaps, covered controls or focus, broken links/images), then space use, hierarchy, type, color, imagery, hover and icon details, many resolutions. Scored fixes.
 ---
 
 # Senior Design Review
@@ -40,12 +40,13 @@ Paths are relative to this skill's folder. Read a file only when its pass comes 
 | `scripts/capture.mjs` | Batch screenshots + measurements with Playwright (`--help`) |
 | `scripts/capture-cdp.mjs` | Same output without Playwright, driving installed Chrome/Edge over the DevTools protocol (Node ≥ 22) |
 | `scripts/batch.js` | Browser-tool runs: measures many pages × viewports via same-origin iframes, in the background |
-| `scripts/bundle.js` | settle + measure + space + batch in one paste for browser tools (rebuild with `node scripts/bundle.mjs`, which also prints the function lengths that verify a paste) |
+| `scripts/bundle.js` | settle + measure + space + basics + batch in one paste for browser tools (rebuild with `node scripts/bundle.mjs`, which also prints the function lengths that verify a paste) |
 | `scripts/settle.js` | Puts the page in its final visible state (scroll-reveal, entrance animations) before measuring |
 | `scripts/measure.js` | Contrast, type sizes, cards, targets, fields, media |
+| `scripts/basics.js` | The basics gate: opens every menu, dropdown, tooltip, dialog and drawer and checks it fits, isn't clipped, every item is reachable, it closes cleanly (no leak above the header); plus cut/overlapping text, off-screen content, nav duplicated/missing/wrapped, covered controls, header under content, text showing through the gap around a floating header, focus hidden under the header (WCAG 2.4.11), text cut by raised text spacing (WCAG 1.4.12), phone fields under 16px (iPhone zoom), anchors under the header, dead links, broken/stretched images, fonts, load shift, unnamed controls |
 | `scripts/space.js` | Space use: gaps, empty bands, edges, columns, fill, stranded actions, first-screen fit, and the CSS causing each (lens thresholds via `--opts`) |
 | `scripts/locate.js` | Map an element to its React/Vue/Svelte/Angular/Astro source |
-| `tests/fixture-space.html`, `tests/selftest.mjs` | A page with every space defect plus well-spaced controls, and a self-test that checks the scripts still find each one (`node tests/selftest.mjs`, needs Chrome/Edge) |
+| `tests/fixture-space.html`, `tests/fixture-basics.html`, `tests/fixture-header-gap.html`, `tests/selftest.mjs` | Pages with every space and basics defect plus clean controls, and a self-test that checks the scripts still find each one (`node tests/selftest.mjs`, needs Chrome/Edge) |
 
 ## Defaults (don't ask; write them in an Assumptions block)
 
@@ -54,7 +55,7 @@ Paths are relative to this skill's folder. Read a file only when its pass comes 
 | Mode | **Review only**; no source changes. Fix mode only when the user says fix / apply / polish |
 | Audience & industry | Inferred (lens pass). One question allowed only if it can't be inferred |
 | Pages | Home, main landing pages, pricing, signup/login, main app screen, one per dynamic template, 404. Every route if 10 or fewer |
-| Resolutions | Core viewports on every page; short-laptop (`fold`) and extended viewports on key pages; breakpoint edges (`frameworks.md`) |
+| Resolutions | Core viewports on every page; short-laptop (`fold`) and extended viewports on key pages; breakpoint edges (`frameworks.md`); the `sweep` widths (1024–1680) for the basics pass on pages with a header menu |
 | Themes | Light, and dark if supported |
 | Output | `.design-review/` at the repo root; `.gitignore` always updated (see "Where files go") |
 
@@ -66,8 +67,8 @@ Create `.design-review/runs/<date>/` (see "Where files go"), choose pages and vi
 Create a task list mirroring the passes.
 
 ### Step 1: Passes, in ledger order
-`intake` → `lens` → `capture` → `space-gaps` → `space-edges` → `space-columns` → `first-screen` → `fill-width` → `responsive` → `hierarchy` → `typography` → `color` → `imagery` → `states` → `details` → `copy` → `code` → `score` → `report`.
-Follow the loop above. The order matters: space passes come early because empty space, cramped edges and a hidden first screen are what users notice first, and later passes (hierarchy, imagery) build on a layout that has already been judged.
+`intake` → `lens` → `capture` → **`basics`** → `space-gaps` → `space-edges` → `space-columns` → `first-screen` → `fill-width` → `responsive` → `hierarchy` → `typography` → `color` → `imagery` → `states` → `details` → `copy` → `code` → `score` → `report`.
+Follow the loop above. The order matters: `basics` is a gate. Menus cut off by the screen, text cut in half, controls under a chat bubble and dead links are broken on any site, so they are found and reported first, before any design judgment (a design pass never has to explain them). Space passes come next because empty space, cramped edges and a hidden first screen are what users notice first, and later passes (hierarchy, imagery) build on a layout that has already been judged.
 
 Every finding, in every pass: ID by category, severity (Blocker / High / Medium / Nit, `rubric.md`), Confirmed or Inferred, page @ viewport @ theme, selector and `file:line`, which audience it affects, the rule, the **measured value**, the **cause** (which CSS makes it, e.g. `section.py-32 padding-bottom 128px + next section padding-top 128px`), an **exact fix in the project's system**, the **expected result** after the fix (the new measured value), and effort S/M/L. Group repeats across pages and viewports into one finding.
 
@@ -84,6 +85,7 @@ The `score` and `report` passes (their files say how).
 2. Re-read the report against this list and fix what fails:
    - every finding has a measured value, a cause, an exact fix and an expected result;
    - every Blocker and High was seen in a screenshot (not only in numbers);
+   - the basics pass ran on every page × viewport (including the sweep widths) with every header menu opened (`ok` + `popups` + `noChange` cover all header triggers; nothing header-related in `untested`), and its findings lead the report;
    - every page × viewport in the ledger appears in the resolution matrix;
    - "Not checked" lists every blocked cell (`ledger.mjs notchecked`) and every pass that had no evidence;
    - no fix makes another finding worse (a gap fix that creates an edge contact, a sticky column hidden under the header).
@@ -143,6 +145,8 @@ This is the only tracked file outside `.design-review/` that review mode changes
 - Looking at everything at once instead of one pass at a time; reporting before `ledger verify` is READY.
 - Judging without an audience profile, or applying one audience's taste to another. "Generous for seniors" means bigger text, targets and spacing *inside* groups, not empty bands between them.
 - Measuring before `settle`: scroll-reveal content still at opacity 0 looks like empty space.
+- Judging only the page as loaded: menus, dropdowns, tooltips and dialogs are where basic breakage hides (cut off at in-between widths, sliding above the header while closing). The basics pass opens every one.
+- Calling a basics failure a design opinion, or scoring it as polish: a cut-off menu is broken, not "could be refined".
 - Browser-tool runs: navigating the measuring tab (it wipes the results), or reporting phone first-screen numbers from iframes without confirming them in mobile emulation.
 - Opinions without a measured value, a cause and an exact fix.
 - Fixes in Tailwind or React for a project that uses something else.

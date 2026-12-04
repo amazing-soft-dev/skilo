@@ -47,7 +47,7 @@ Read README, `package.json` scripts, `Makefile`, `Procfile`, `docker-compose.yml
 
 ## Viewports and breakpoints
 
-CSS px, width × height. `scripts/capture.mjs` and `capture-cdp.mjs` have these built in (`--viewports core|fold|extended|all`); browser-tool runs pass them to `__SDR_BATCH.viewports`.
+CSS px, width × height. `scripts/capture.mjs` and `capture-cdp.mjs` have these built in (`--viewports core|fold|extended|sweep|all`); browser-tool runs pass them to `__SDR_BATCH.viewports`.
 
 | Tier | Viewports | Use on |
 |---|---|---|
@@ -55,6 +55,7 @@ CSS px, width × height. `scripts/capture.mjs` and `capture-cdp.mjs` have these 
 | Short screens (`fold`) | 1280×620, 1366×650, 1440×700, 1536×730 (laptops after browser bars and 125% Windows scaling), 390×664, 360×640 (phones with browser bars) | Key pages, and every landing or tool page: this is where heroes overflow and main actions drop below the fold |
 | Extended | 320×568, 430×932, 844×390 (phone landscape), 820×1180, 1366×768 (short laptop fold), 1536×864, 2560×1440, 3440×1440 (ultrawide) | Home, main landing page, main app screen, plus what the lens points to |
 | Breakpoint edges | each project breakpoint −1px and +1px (`--breakpoints`) | Key pages |
+| In-between desktop (`sweep`) | 1024, 1100, 1180, 1240, 1280, 1366, 1440, 1536 ×800, 1680×900 | The basics pass on every page with a header menu: a popup positioned for 1440 or 1920 runs off the screen at 1240–1536, and nav bars wrap or vanish between breakpoints |
 | Zoom & density | browser zoom 200% (and 400% at 1280 = 320px reflow); device pixel ratio 1 and 2 | Home + one content page (browser tool) |
 
 Lens additions: seniors → tablets and 200% zoom on every key page; gamers → 1920, 2560, ultrawide; engineers → 1280–2560 plus docs at 1024; staffing / consumer → all phone sizes. Add the user's top 5 analytics resolutions if shared.

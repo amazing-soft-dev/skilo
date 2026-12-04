@@ -6,10 +6,11 @@
 // Usage:
 //   node capture-cdp.mjs --url http://localhost:3000 --pages /,/pricing --out .design-review/runs/2026-01-31
 //   Options:
-//     --viewports core | extended | fold | all | 390x844,1440x900   (default: core)
+//     --viewports core | extended | fold | sweep | all | 390x844,1440x900   (default: core)
 //     --themes light,dark                                    (default: light)
 //     --dark-class dark        also add this class to <html> for dark (class-based themes)
 //     --breakpoints 640,768    add each breakpoint -1px and +1px at 900px height
+//     --basics false           skip the basics gate (basics.js: popups, clipped/overlapping text, broken images, covered controls)
 //     --measure path           measurement script to evaluate (default: measure.js beside this script)
 //     --wait 900               extra ms to wait after load (animations)
 //     --full false             skip the full-page screenshots
@@ -43,6 +44,8 @@ if (!existsSync(measureFile)) {
 }
 
 const VIEWPORTS = {
+  // in-between desktop widths: where nav menus switch and popups positioned for one width run off the screen
+  sweep: ['1024x800', '1100x800', '1180x800', '1240x800', '1280x800', '1366x800', '1440x800', '1536x800', '1680x900'],
   core: ['360x800', '390x844', '768x1024', '1024x768', '1280x800', '1440x900', '1920x1080'],
   // short screens: laptop height after browser bars and 125% zoom, phones with browser bars
   fold: ['1280x620', '1366x650', '1440x700', '1536x730', '390x664', '360x640'],
@@ -58,6 +61,7 @@ const out = resolve(String(args.out));
 const measureSrc = readFileSync(measureFile, 'utf8');
 const spaceSrc = readFileSync(join(here, 'space.js'), 'utf8');
 const settleSrc = readFileSync(join(here, 'settle.js'), 'utf8');
+const basicsSrc = readFileSync(join(here, 'basics.js'), 'utf8');
 const optsArg = text('opts') ? String(args.opts) : '';
 const spaceOpts = !optsArg ? {} : optsArg.trim().startsWith('{') ? JSON.parse(optsArg) : JSON.parse(readFileSync(optsArg, 'utf8'));
 const full = args.full !== 'false';
@@ -83,11 +87,19 @@ const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()
 const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
 await new Promise(r => ws.addEventListener('open', r, { once: true }));
 let id = 0; const pending = new Map(); const listeners = [];
-ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } else listeners.forEach(l => l(m)); });
+// page errors for the basics gate: uncaught exceptions, console.error, failed requests (404 images, scripts, fonts)
+let pageErrors = [];
+const onEvent = m => {
+  const add = (kind, text) => { if (pageErrors.length < 30 && text) pageErrors.push({ kind, text: String(text).slice(0, 200) }); };
+  if (m.method === 'Runtime.exceptionThrown') add('exception', m.params.exceptionDetails?.exception?.description || m.params.exceptionDetails?.text);
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') add('console', m.params.args?.map(a => a.value ?? a.description).join(' '));
+  if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') add(m.params.entry.source, `${m.params.entry.text} ${m.params.entry.url || ''}`.trim());
+};
+ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } else { listeners.forEach(l => l(m)); onEvent(m); } });
 const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })); });
 const evaluate = async expr => (await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })).result.value;
 const waitLoad = () => new Promise(r => { const t = setTimeout(r, 30000); listeners.push(m => { if (m.method === 'Page.loadEventFired') { clearTimeout(t); r(); } }); });
-await send('Page.enable'); await send('Runtime.enable');
+await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
 
 const summary = [];
 for (const { theme, vp } of themes.flatMap(theme => viewports.map(vp => ({ theme, vp })))) {
@@ -99,6 +111,7 @@ for (const { theme, vp } of themes.flatMap(theme => viewports.map(vp => ({ theme
     const name = `${vp.w}x${vp.h}-${theme}`, dir = join(out, 'screenshots', slug(p));
     const entry = { page: p, viewport: `${vp.w}x${vp.h}`, theme };
     try {
+      pageErrors = [];
       const loaded = waitLoad();
       await send('Page.navigate', { url: new URL(p, String(args.url)).href });
       await loaded; listeners.length = 0;
@@ -121,12 +134,27 @@ for (const { theme, vp } of themes.flatMap(theme => viewports.map(vp => ({ theme
       await evaluate(`window.__SDR_OPTS = ${JSON.stringify(spaceOpts)}, 1`);
       m.space = await evaluate(spaceSrc);
       m.settle = settled;
+      const errorsAtLoad = pageErrors.slice();
+      // basics gate last: it opens menus and scrolls. Each popup with an issue gets its own screenshot, opened again.
+      if (args.basics !== 'false') {
+        try {
+          m.basics = await evaluate(basicsSrc);
+          // errors while loading, before basics clicked anything (its own clicks can log errors that are not the page's)
+          if (m.basics?.page) { m.basics.page.errors = errorsAtLoad; if (errorsAtLoad.length) m.basics.counts.errors = errorsAtLoad.length; }
+          for (const P of (m.basics?.popups || []).slice(0, 8)) {
+            await evaluate(`window.__sdr.reopen(${P.i})`);
+            const shot = await send('Page.captureScreenshot', { format: 'png' });
+            P.shot = join(dir, `${name}-popup-${P.i}.png`); writeFileSync(P.shot, Buffer.from(shot.data, 'base64'));
+            await evaluate('window.__sdr.closeAll()');
+          }
+        } catch (e) { m.basics = { error: String(e.message || e).split('\n')[0] }; }
+      }
       mkdirSync(join(out, 'measure'), { recursive: true });
       writeFileSync(join(out, 'measure', `${slug(p)}-${name}.json`), JSON.stringify(m, null, 2));
-      Object.assign(entry, { ok: true, overflow: m.horizontalOverflow, contrastIssues: m.contrastIssues.length, smallTargets: m.smallTargets.length, cardSets: m.cardSets.length, longLines: m.lineLengthIssues.length, fieldBoundaries: m.fieldBoundaryIssues.length, truncatedPlaceholders: m.placeholderTruncated.length, spaceGaps: m.space.oversizedGaps.length, edges: m.space.edgeIssues.length, firstScreenFits: m.space.firstScreen?.fits ?? null });
+      Object.assign(entry, { ok: true, overflow: m.horizontalOverflow, contrastIssues: m.contrastIssues.length, smallTargets: m.smallTargets.length, cardSets: m.cardSets.length, longLines: m.lineLengthIssues.length, fieldBoundaries: m.fieldBoundaryIssues.length, truncatedPlaceholders: m.placeholderTruncated.length, spaceGaps: m.space.oversizedGaps.length, edges: m.space.edgeIssues.length, firstScreenFits: m.space.firstScreen?.fits ?? null, basics: m.basics?.counts ? Object.entries(m.basics.counts).filter(([k, v]) => k !== 'triggers' && v).map(([k, v]) => v === true ? k : `${k}=${v}`).join(',') || 'clean' : (m.basics?.error ? 'error' : null) });
     } catch (e) { Object.assign(entry, { ok: false, error: String(e.message || e).split('\n')[0] }); }
     summary.push(entry);
-    console.log(entry.ok ? `ok   ${p} @ ${entry.viewport} ${theme}  contrast:${entry.contrastIssues} targets:${entry.smallTargets} fields:${entry.fieldBoundaries} overflow:${entry.overflow} gaps:${entry.spaceGaps} edges:${entry.edges} fold:${entry.firstScreenFits}` : `FAIL ${p} @ ${entry.viewport} ${theme}  ${entry.error}`);
+    console.log(entry.ok ? `ok   ${p} @ ${entry.viewport} ${theme}  contrast:${entry.contrastIssues} targets:${entry.smallTargets} fields:${entry.fieldBoundaries} overflow:${entry.overflow} gaps:${entry.spaceGaps} edges:${entry.edges} fold:${entry.firstScreenFits} basics:${entry.basics}` : `FAIL ${p} @ ${entry.viewport} ${theme}  ${entry.error}`);
   }
 }
 mkdirSync(out, { recursive: true });

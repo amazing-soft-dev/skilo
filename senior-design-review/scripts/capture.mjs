@@ -5,10 +5,11 @@
 // Usage:
 //   node capture.mjs --url http://localhost:3000 --pages /,/pricing --out .design-review/runs/2026-01-31
 //   Options:
-//     --viewports core | extended | fold | all | 390x844,1440x900   (default: core)
+//     --viewports core | extended | fold | sweep | all | 390x844,1440x900   (default: core)
 //     --themes light,dark                                    (default: light)
 //     --dark-class dark        also add this class to <html> for dark (class-based themes)
 //     --breakpoints 640,768    add each breakpoint -1px and +1px at 900px height
+//     --basics false           skip the basics gate (basics.js: popups, clipped/overlapping text, broken images, covered controls)
 //     --wait 800               extra ms to wait after load (animations)
 //     --opts lens.json         space thresholds from the lens (JSON object or file; see references/passes/space-gaps.md)
 //
@@ -42,6 +43,8 @@ function loadPlaywright() {
 }
 
 const VIEWPORTS = {
+  // in-between desktop widths: where nav menus switch and popups positioned for one width run off the screen
+  sweep: ['1024x800', '1100x800', '1180x800', '1240x800', '1280x800', '1366x800', '1440x800', '1536x800', '1680x900'],
   core: ['360x800', '390x844', '768x1024', '1024x768', '1280x800', '1440x900', '1920x1080'],
   // short screens: laptop height after browser bars and 125% zoom, phones with browser bars
   fold: ['1280x620', '1366x650', '1440x700', '1536x730', '390x664', '360x640'],
@@ -66,6 +69,7 @@ const out = resolve(String(args.out || `.design-review/runs/${new Date().toISOSt
 const measureSrc = readFileSync(join(here, 'measure.js'), 'utf8');
 const spaceSrc = readFileSync(join(here, 'space.js'), 'utf8');
 const settleSrc = readFileSync(join(here, 'settle.js'), 'utf8');
+const basicsSrc = readFileSync(join(here, 'basics.js'), 'utf8');
 const optsArg = args.opts ? String(args.opts) : '';
 const spaceOpts = !optsArg ? {} : optsArg.trim().startsWith('{') ? JSON.parse(optsArg) : JSON.parse(readFileSync(optsArg, 'utf8'));
 const extraWait = Number(args.wait || 800);
@@ -77,10 +81,18 @@ for (const theme of themes) {
   for (const vp of viewports) {
     const ctx = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, colorScheme: theme === 'dark' ? 'dark' : 'light', deviceScaleFactor: vp.w < 768 ? 2 : 1 });
     const page = await ctx.newPage();
+    // page errors for the basics gate: uncaught exceptions, console.error, failed requests (404 images, scripts, fonts)
+    let pageErrors = [];
+    const addErr = (kind, text) => { if (pageErrors.length < 30 && text) pageErrors.push({ kind, text: String(text).slice(0, 200) }); };
+    page.on('pageerror', e => addErr('exception', e.message));
+    page.on('console', m => { if (m.type() === 'error') addErr('console', m.text()); });
+    page.on('response', r => { if (r.status() >= 400) addErr('network', `${r.status()} ${r.url()}`); });
+    page.on('requestfailed', r => addErr('network', `${r.failure()?.errorText || 'failed'} ${r.url()}`));
     for (const p of pages) {
       const name = `${vp.w}x${vp.h}-${theme}`, dir = join(out, 'screenshots', slug(p));
       const entry = { page: p, viewport: `${vp.w}x${vp.h}`, theme };
       try {
+        pageErrors = [];
         const res = await page.goto(new URL(p, String(args.url)).href, { waitUntil: 'networkidle', timeout: 45000 });
         entry.status = res?.status();
         if (theme === 'dark' && args['dark-class']) await page.evaluate(c => document.documentElement.classList.add(c), String(args['dark-class']));
@@ -95,14 +107,27 @@ for (const theme of themes) {
         await page.evaluate(o => { window.__SDR_OPTS = o; }, spaceOpts);
         m.space = await page.evaluate(spaceSrc);
         m.settle = settled;
+        const errorsAtLoad = pageErrors.slice();
+        // basics gate last: it opens menus and scrolls. Each popup with an issue gets its own screenshot, opened again.
+        if (args.basics !== 'false') {
+          try {
+            m.basics = await page.evaluate(basicsSrc);
+            if (m.basics?.page) { m.basics.page.errors = errorsAtLoad; if (errorsAtLoad.length) m.basics.counts.errors = errorsAtLoad.length; }
+            for (const P of (m.basics?.popups || []).slice(0, 8)) {
+              await page.evaluate(i => window.__sdr.reopen(i), P.i);
+              P.shot = join(dir, `${name}-popup-${P.i}.png`); await page.screenshot({ path: P.shot });
+              await page.evaluate(() => window.__sdr.closeAll());
+            }
+          } catch (e) { m.basics = { error: String(e.message || e).split('\n')[0] }; }
+        }
         mkdirSync(join(out, 'measure'), { recursive: true });
         writeFileSync(join(out, 'measure', `${slug(p)}-${name}.json`), JSON.stringify(m, null, 2));
-        Object.assign(entry, { ok: true, overflow: m.horizontalOverflow, contrastIssues: m.contrastIssues.length, smallTargets: m.smallTargets.length, cardSets: m.cardSets.length, longLines: m.lineLengthIssues.length, fieldBoundaries: m.fieldBoundaryIssues.length, truncatedPlaceholders: m.placeholderTruncated.length, spaceGaps: m.space.oversizedGaps.length, edges: m.space.edgeIssues.length, firstScreenFits: m.space.firstScreen?.fits ?? null });
+        Object.assign(entry, { ok: true, overflow: m.horizontalOverflow, contrastIssues: m.contrastIssues.length, smallTargets: m.smallTargets.length, cardSets: m.cardSets.length, longLines: m.lineLengthIssues.length, fieldBoundaries: m.fieldBoundaryIssues.length, truncatedPlaceholders: m.placeholderTruncated.length, spaceGaps: m.space.oversizedGaps.length, edges: m.space.edgeIssues.length, firstScreenFits: m.space.firstScreen?.fits ?? null, basics: m.basics?.counts ? Object.entries(m.basics.counts).filter(([k, v]) => k !== 'triggers' && v).map(([k, v]) => v === true ? k : `${k}=${v}`).join(',') || 'clean' : (m.basics?.error ? 'error' : null) });
       } catch (e) {
         Object.assign(entry, { ok: false, error: String(e.message || e).split('\n')[0] });
       }
       summary.push(entry);
-      console.log(entry.ok ? `ok   ${p} @ ${entry.viewport} ${theme}  contrast:${entry.contrastIssues} targets:${entry.smallTargets} fields:${entry.fieldBoundaries} overflow:${entry.overflow} gaps:${entry.spaceGaps} edges:${entry.edges} fold:${entry.firstScreenFits}` : `FAIL ${p} @ ${entry.viewport} ${theme}  ${entry.error}`);
+      console.log(entry.ok ? `ok   ${p} @ ${entry.viewport} ${theme}  contrast:${entry.contrastIssues} targets:${entry.smallTargets} fields:${entry.fieldBoundaries} overflow:${entry.overflow} gaps:${entry.spaceGaps} edges:${entry.edges} fold:${entry.firstScreenFits} basics:${entry.basics}` : `FAIL ${p} @ ${entry.viewport} ${theme}  ${entry.error}`);
     }
     await ctx.close();
   }

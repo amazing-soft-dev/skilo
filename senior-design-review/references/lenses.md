@@ -65,6 +65,8 @@ Source: user | PROFILE.md | DESIGN.md/README | site copy (inferred)
 
 Other options keep their defaults unless the brief says otherwise: `bandHard` 0.4, `orphanGap` 96, `columnDiffPx` 160, `columnDiff` 0.3, `farShare` 0.3, `wideShare` 0.5.
 
+**Basics gate (`basics.js`, under `basics` in the same JSON: `{ "gapFloor": 120, ..., "basics": { "popupEdgeMin": 16 } }`).** The checks themselves never change by lens: a menu cut off by the screen is broken for everyone. Only the spare room at the screen edge does: `popupEdgeMin` 8 by default, 16 for older adults, low vision, healthcare and government (magnified screens cut edges first). Seniors and low vision also make `no-escape`, `focus-not-moved` and unnamed controls High instead of Medium, and hover-only menus a finding: every hover menu must also open on click or focus.
+
 "More space" for an audience means larger type, line height, targets and padding inside components. It never means empty bands between sections.
 
 ## Weight shifts

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>basics fixture</title>
+<!-- Planted basics defects for tests/selftest.mjs (scripts/basics.js). Each defect has an id the self-test looks for;
+     the "ok" items are controls that must NOT be flagged. Generic names on purpose: no project content. -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #111; }
+  .util { height: 40px; background: #222; color: #fff; display: flex; align-items: center; padding: 0 24px; }
+  header { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 1px solid #ddd; }
+  header nav { display: flex; gap: 8px; align-items: center; height: 64px; padding: 0 24px; }
+  header nav > * { position: relative; }
+  header button, header a { font: inherit; background: none; border: 0; padding: 8px 12px; cursor: pointer; color: #111; text-decoration: none; }
+  .panel { position: absolute; top: 100%; background: #fff; border: 1px solid #ccc; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+  .panel a { display: block; padding: 6px 0; }
+  .panel[data-open="false"] { display: none; }
+  /* 1. centered mega panel under a trigger near the left edge: runs off the left of the screen */
+  #p-wide { left: 50%; transform: translateX(-50%); width: 960px; }
+  /* 2. a tidy dropdown that fits (control) */
+  #p-ok { left: 0; width: 240px; }
+  /* 3. a tall menu inside the sticky header, no scrolling: its last items are below the screen */
+  #p-tall { left: 0; width: 220px; }
+  /* 4. menu that slides up above the header while it closes (visible during the exit) */
+  #p-slide { left: 0; width: 260px; transition: transform .5s linear, opacity .5s step-end; }
+  #p-slide[data-open="false"] { display: block; transform: translateY(-160%); opacity: 0; pointer-events: none; }
+  #p-slide[data-open="true"] { transform: none; opacity: 1; }
+  /* 5. closed panel parked above the header but still visible */
+  #p-leak { left: 0; width: 200px; }
+  #p-leak[data-open="false"] { display: block; transform: translateY(-130%); pointer-events: none; }
+  /* 6. CSS hover menu at the right edge that opens to the right */
+  .hov { margin-left: auto; }
+  .hov > ul { display: none; position: absolute; left: 0; top: 100%; width: 300px; list-style: none; margin: 0; padding: 12px; background: #fff; border: 1px solid #ccc; }
+  .hov:hover > ul { display: block; }
+  /* 7. dropdown inside a card with overflow hidden: clipped */
+  .card { position: relative; overflow: hidden; height: 120px; width: 320px; margin: 24px; padding: 16px; border: 1px solid #ccc; }
+  #p-clip { left: 16px; top: 64px; width: 200px; }
+  /* page basics */
+  #cut-label { display: inline-block; width: 90px; overflow: hidden; white-space: nowrap; vertical-align: middle; }
+  .overlap-wrap { position: relative; height: 80px; margin: 24px; }
+  #over-a { margin: 0; font-size: 20px; }
+  #over-b { position: absolute; left: 10px; top: 4px; margin: 0; font-size: 20px; }
+  #pushed { width: 600px; margin-left: calc(100vw - 200px); white-space: nowrap; }
+  .carousel { overflow: hidden; width: 300px; margin: 24px; }
+  .track { display: flex; width: 900px; }
+  .track > div { width: 300px; flex: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #chat { position: fixed; right: 16px; bottom: 16px; width: 120px; height: 56px; background: #0a7; color: #fff; display: grid; place-items: center; border-radius: 28px; z-index: 60; }
+  footer { padding: 24px; display: flex; justify-content: flex-end; gap: 16px; }
+  .menu-btn { margin-left: 8px; }
+  section { padding: 24px; }
+  @font-face { font-family: MissingFace; src: url(/missing-font.woff2) format('woff2'); }
+  #font-user { font-family: MissingFace, sans-serif; }
+  #badge { display: inline-block; width: 60px; background: #fde; white-space: nowrap; }
+  #ov-btn2 { margin-left: -40px; }
+  #stretched { width: 200px; height: 50px; }
+  .tipw { position: relative; display: inline-block; }
+  .tipw [role=tooltip] { display: none; position: absolute; right: 100%; top: 0; width: 220px; background: #333; color: #fff; padding: 6px; }
+  .tip-btn:hover + [role=tooltip], .tip-btn:focus + [role=tooltip] { display: block; }
+  #ok-sec { scroll-margin-top: 140px; }
+  .secondary { display: flex; flex-wrap: wrap; width: 170px; gap: 4px 12px; padding: 0 24px 8px; }
+  .spacer { height: 1400px; position: relative; z-index: 100; background: #eef; }
+  #modal { position: fixed; inset: 10%; background: #fff; border: 1px solid #999; padding: 24px; z-index: 80; }
+</style>
+<style>
+  /* 20. a utility layer that also holds a :hover rule; the panel's "open" rule lives in a later sheet of the same layer.
+     Copying the whole layer to fake hover would put .op0 after .lay-open and leave the opened panel invisible */
+  @layer utilities { .op0 { opacity: 0; } .hov-u:hover { color: #c00; } }
+</style>
+</head>
+<body>
+<div class="util">Utility bar</div>
+<header>
+  <nav aria-label="Main">
+    <a href="/">Home</a>
+    <div>
+      <button id="t-wide" aria-expanded="false" aria-controls="p-wide">Wide</button>
+      <div class="panel" id="p-wide" data-open="false"><a href="#">Wide one</a><a href="#">Wide two</a><a href="#">Wide three</a></div>
+    </div>
+    <div>
+      <button id="t-ok" aria-expanded="false" aria-controls="p-ok">Fine</button>
+      <div class="panel" id="p-ok" data-open="false"><a href="#">Fine one</a><a href="#">Fine two</a></div>
+    </div>
+    <div>
+      <button id="t-tall" aria-expanded="false" aria-controls="p-tall">Tall</button>
+      <div class="panel" id="p-tall" data-open="false"></div>
+    </div>
+    <div>
+      <button id="t-slide" aria-expanded="false" aria-controls="p-slide">Slide</button>
+      <div class="panel" id="p-slide" data-open="false"><a href="#">Slide one</a><a href="#">Slide two</a></div>
+    </div>
+    <div>
+      <button id="t-leak" aria-expanded="false" aria-controls="p-leak">Parked</button>
+      <div class="panel" id="p-leak" data-open="false"><a href="#">Parked one</a><a href="#">Parked two</a></div>
+    </div>
+    <div>
+      <button id="t-noesc" aria-expanded="false" aria-controls="p-noesc" data-noesc>Sticky</button>
+      <div class="panel" id="p-noesc" data-open="false"><a href="#">Stays one</a><a href="#">Stays two</a></div>
+    </div>
+    <div class="hov">
+      <a href="#">Hover</a>
+      <ul id="p-hover"><li><a href="#">Hover one</a></li><li><a href="#">Hover two</a></li></ul>
+    </div>
+    <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">☰</button>
+  </nav>
+  <nav class="secondary" aria-label="Secondary"><a href="#">Alpha</a><a href="#">Bravo</a><a href="#">Charlie</a><a href="#">Delta</a></nav>
+  <div id="drawer" hidden data-hidden-toggle><a href="#">Drawer link</a></div>
+</header>
+
+<section>
+  <div class="card">
+    <button id="t-clip" aria-expanded="false" aria-controls="p-clip">Options</button>
+    <div class="panel" id="p-clip" data-open="false"><a href="#">Clip one</a><a href="#">Clip two</a><a href="#">Clip three</a><a href="#">Clip four</a></div>
+  </div>
+  <p>Button with a cut label: <button id="cut-label">Request a callback today</button></p>
+  <div class="overlap-wrap"><p id="over-a">Text that sits underneath</p><p id="over-b">Overlapping text on top</p></div>
+  <p id="pushed">Paragraph pushed past the right edge of the screen</p>
+  <div class="carousel"><div class="track"><div>Slide A visible</div><div>Slide B hidden</div><div>Slide C hidden</div></div></div>
+  <p><span class="sr-only">Screen reader only text</span>Visible paragraph.</p>
+  <img id="broken" src="/missing-image.png" alt="Missing picture" width="120" height="80">
+  <p>Badge: <span id="badge">Overflowing badge text</span></p>
+  <p><button id="ov-btn1">First button</button><button id="ov-btn2">Second button</button></p>
+  <img id="stretched" alt="Stretched" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==">
+  <p><button id="icon-only"><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6"/></svg></button></p>
+  <p><span class="tipw"><button class="tip-btn" aria-describedby="tip1">Info</button><span role="tooltip" id="tip1">A helpful tooltip that is wide</span></span></p>
+  <p><a href="#target-sec">Jump to target</a> · <a href="#ok-sec">Jump to padded target</a> · <a href="/nope-page">Dead link</a></p>
+  <p id="font-user">Text set in a web font that fails to load.</p>
+  <p><button id="t-modal" aria-haspopup="dialog" aria-expanded="false" aria-controls="modal">Open dialog</button></p>
+  <div id="modal" role="dialog" aria-modal="true" aria-label="Example dialog" hidden data-hidden-toggle><p>Dialog text</p><button>Close dialog</button></div>
+  <h2 id="target-sec">Anchor target without scroll margin</h2>
+  <h2 id="ok-sec">Anchor target with scroll margin</h2>
+</section>
+<!-- 18. clean controls for the text checks (none of these may be flagged):
+     a moving list in an overflow-hidden strip (one wide track), a peeking slide moved past the edge with a transform,
+     a honeypot field parked at -9999px, and two stacked cards where the opaque front card hides the back one -->
+<div style="overflow:hidden;width:300px;margin:16px 24px"><div style="display:flex;gap:24px;width:max-content"><span>Moving item one</span><span>Moving item two</span><span>Moving item three</span><span>Moving item four</span></div></div>
+<div style="overflow:hidden;width:400px;height:60px;position:relative;margin:16px 24px"><div style="position:absolute;left:0;top:0;width:400px;transform:translateX(-80px)"><p id="peek" style="margin:0">Peeking slide text that is cut on the left</p></div></div>
+<form style="border:1px solid #ccc;padding:8px;margin:16px 24px;position:relative"><label id="honeypot" style="position:absolute;left:-9999px">Leave this field empty <input name="website"></label><label>Your name <input name="n"></label></form>
+<div style="position:relative;height:80px;width:400px;margin:16px 24px"><div style="position:absolute;inset:0;background:#fff;padding:8px"><p id="stack-back" style="margin:0">Back card text sits here</p></div><div style="position:absolute;inset:0;background:#fff;padding:8px"><p id="stack-front" style="margin:0">Front card title text</p></div></div>
+<!-- 19. an off-stage coverflow slide: inert, aria-hidden, skewed and scaled, its text cut by the card and a full-card
+     "show this card" button over its link. Nobody can read or click it in this state: not flagged -->
+<div style="position:relative;width:240px;margin:24px"><div inert aria-hidden="true" style="transform:skewY(7deg) scale(.82)"><a id="inert-card" href="#" style="display:block;height:40px;overflow:hidden;font-size:24px;line-height:1;border:1px solid #ccc">Inactive slide title<br>Learn more</a><button id="inert-show" style="position:absolute;inset:0;background:transparent;border:0">Show card 2 of 6</button></div></div>
+<p style="margin:16px 24px"><button id="t-layer" class="hov-u" aria-expanded="false" aria-controls="p-layer">Layered</button></p>
+<div id="p-layer" class="op0 lay-open" hidden data-hidden-toggle style="margin:0 24px"><p>Layered panel text</p><a href="#">Layered link</a></div>
+<style>@layer utilities { .lay-open { opacity: 1; } }</style>
+<!-- 21. a native modal <dialog> menu: it closes on the browser's own Escape handling, which a synthetic keydown never
+     triggers. The gate must emulate it (cancel, then close) and not report no-escape -->
+<p style="margin:16px 24px"><button id="t-native" aria-haspopup="dialog" aria-expanded="false" aria-controls="native-dlg" data-native>Native dialog</button></p>
+<dialog id="native-dlg"><p>Native dialog text</p><a href="#">Native dialog link</a> <button type="button" id="native-close">Close</button></dialog>
+<!-- 16. fixed-height box that fits its two lines until the reader raises text spacing (WCAG 1.4.12) -->
+<div id="ts-box" style="height:50px;overflow:hidden;width:400px;font-size:24px;line-height:1;margin:16px 24px">First line of the box<br>Second line of the box</div>
+<div class="spacer">Tall block painted above the header</div>
+<!-- 17. a link that Shift+Tab scrolls to the top edge, under the sticky header (no scroll-padding-top) -->
+<p style="margin:0 24px 1200px"><a id="focus-low" href="#">Link hidden under the header on Shift+Tab</a></p>
+<footer><a href="#">Footer link one</a><a id="last-link" href="#">Privacy</a></footer>
+<div id="chat">Chat</div>
+
+<script>
+  const tall = document.getElementById('p-tall');
+  for (let i = 1; i <= 30; i++) { const a = document.createElement('a'); a.href = '#'; a.textContent = 'Tall item ' + i; tall.appendChild(a); }
+  const btns = [...document.querySelectorAll('button[aria-controls]:not([data-native])')];
+  const set = (b, open) => { b.setAttribute('aria-expanded', String(open)); const p = document.getElementById(b.getAttribute('aria-controls')); if ('hiddenToggle' in p.dataset) p.hidden = !open; else p.dataset.open = String(open); };
+  for (const b of btns) b.addEventListener('click', () => { const open = b.getAttribute('aria-expanded') !== 'true'; for (const o of btns) if (o !== b) set(o, false); set(b, open); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') for (const b of btns) if (!b.hasAttribute('data-noesc')) set(b, false); });
+  const nd = document.getElementById('native-dlg'), nt = document.getElementById('t-native');
+  nt.addEventListener('click', () => { if (!nd.open) { nd.showModal(); nt.setAttribute('aria-expanded', 'true'); } });
+  nd.addEventListener('close', () => nt.setAttribute('aria-expanded', 'false'));
+  document.getElementById('native-close').addEventListener('click', () => nd.close());
+</script>
+</body>
+</html>

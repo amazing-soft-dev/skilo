@@ -15,7 +15,7 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const batch = async () => {
     const B = Object.assign({ pages: ['/'], viewports: ['390x844', '1440x900'], opts: {}, wait: 600, timeout: 20000 }, window.__SDR_BATCH || {});
-    if (!window.__sdr?.measure || !window.__sdr?.space || !window.__sdr?.settle) return 'Evaluate bundle.js (settle + measure + space + batch) in this tab first.';
+    if (!window.__sdr?.measure || !window.__sdr?.space || !window.__sdr?.settle) return 'Evaluate bundle.js (settle + measure + space + basics + batch) in this tab first.';
     const out = [], started = Date.now();
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;overflow:visible;z-index:2147483647;pointer-events:none;opacity:0';
@@ -42,6 +42,8 @@
           entry.m = win.eval('(' + window.__sdr.measure.toString() + ')()');
           entry.m.space = win.eval('(' + window.__sdr.space.toString() + ')()');
           entry.m.settle = settled;
+          // basics gate last (opens menus, scrolls); B.basics === false skips it
+          if (B.basics !== false && window.__sdr.basics) { try { entry.m.basics = await win.eval('(' + window.__sdr.basics.toString() + ')()'); } catch (e) { entry.m.basics = { error: String(e.message || e) }; } }
           entry.ok = true;
         } catch (e) { entry.ok = false; entry.error = String(e.message || e); }
         f.remove();
@@ -54,7 +56,7 @@
     const keep = (window.__sdrAll || []).filter(a => !out.some(e => e.page === a.page && e.viewport === a.viewport));
     window.__sdrAll = [...keep, ...out];
     return out.map(e => e.ok
-      ? `${e.status && e.status >= 400 ? 'HTTP' + e.status : 'ok  '} ${e.page} @ ${e.viewport}  overflow:${e.m.horizontalOverflow} contrast:${e.m.contrastIssues.length} gaps:${e.m.space.oversizedGaps.length} edges:${e.m.space.edgeIssues.length} columns:${e.m.space.columns.length} fold:${e.m.space.firstScreen?.fits} forced:${e.m.settle.forcedVisible}`
+      ? `${e.status && e.status >= 400 ? 'HTTP' + e.status : 'ok  '} ${e.page} @ ${e.viewport}  overflow:${e.m.horizontalOverflow} contrast:${e.m.contrastIssues.length} gaps:${e.m.space.oversizedGaps.length} edges:${e.m.space.edgeIssues.length} columns:${e.m.space.columns.length} fold:${e.m.space.firstScreen?.fits} forced:${e.m.settle.forcedVisible} basics:${e.m.basics?.counts ? JSON.stringify(e.m.basics.counts).replace(/"/g, '') : e.m.basics?.error || '-'}`
       : `FAIL ${e.page} @ ${e.viewport}  ${e.error}`).join('\n') + `\n${out.filter(e => e.ok).length}/${out.length} in ${Math.round((Date.now() - started) / 1000)}s -> window.__sdrBatch`;
   };
   const start = () => {

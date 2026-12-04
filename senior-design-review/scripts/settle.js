@@ -8,6 +8,7 @@
 (() => {
   const settle = async () => {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
+    window.__sdrSettleAt = window.__sdrSettleAt || performance.now(); // basics.js counts layout shifts before this (load CLS)
     const H = innerHeight;
     for (let y = 0; y < document.documentElement.scrollHeight; y += H / 2) { scrollTo(0, y); await sleep(60); }
     const st = document.createElement('style');

@@ -4,6 +4,8 @@ Goal: a settled screenshot and a measurement for every ledger cell. Every later 
 
 Get the site running or use the user's URL (`frameworks.md` → Run the site). Never invent secrets or use real users' credentials. Production builds can take minutes: start the build in the background and do the intake code reading while it runs. If serving it needs a local run config (for example a `.claude/launch.json` entry), add it and say so in Assumptions.
 
+All three paths also run the basics gate last (`basics.js`: opens every menu and popup, checks text, links, images and fixed layers; skip with `--basics false` or `basics: false`), and the capture line ends with its counts. For pages with a header menu, capture again with `--viewports sweep` (in-between desktop widths) for the `basics` pass.
+
 All three paths run `settle.js` first (scroll through, jump animations to their end, reveal content held at opacity 0), so scroll-reveal content isn't measured as empty space. Each measurement's `settle.forced` lists what had to be forced: content that only appears through scripts is a `states` finding to look at (motion, slow devices, failed scripts).
 
 ## Path A: Playwright (in the project or globally)
@@ -24,6 +26,6 @@ All three paths run `settle.js` first (scroll through, jump animations to their 
 ## Retry rules
 A capture that failed (timeout, server error, auth wall) is `skipped` with the error. Retry once with a longer `--wait`/`wait` and after checking the server is up. Block (`--permanent`) only for things a retry can't change (needs credentials you don't have, route needs data that doesn't exist), and say so in "Not checked".
 
-In a browser tool, also capture what a batch run can't, at one phone and one desktop width: hover and keyboard focus, menus, modals, accordions, form states (never submit to real endpoints), loading, error, 404, empty lists, 200% zoom, stress content. The `states` pass says how.
+In a browser tool, also capture what a batch run can't, at one phone and one desktop width: hover and keyboard focus, menus and modals the basics gate listed in `noChange` (it opens the rest itself), accordions, form states (never submit to real endpoints), loading, error, 404, empty lists, 200% zoom, stress content. The `states` pass says how.
 
 Windows Git Bash: prefix commands with `MSYS_NO_PATHCONV=1`, or `--pages /` becomes `C:/Program Files/Git/`.

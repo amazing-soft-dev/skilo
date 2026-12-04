@@ -34,6 +34,8 @@ const PASSES = [
   { name: 'intake', scope: 'site' },
   { name: 'lens', scope: 'site' },
   { name: 'capture', scope: 'pv' },
+  // gate: what every website must get right (popups on screen, nothing cut off or overlapping, nothing covered)
+  { name: 'basics', scope: 'pv', keys: ['basics.counts', 'basics.popups', 'basics.closedVisible', 'basics.page', 'basics.noChange', 'basics.untested', 'basics.error'] },
   { name: 'space-gaps', scope: 'pv', keys: ['space.normalSectionGap', 'space.gapLimit', 'space.oversizedGaps', 'space.sparseSections'] },
   { name: 'space-edges', scope: 'pv', keys: ['space.edgeIssues', 'space.stackedBoxes', 'space.crampedText', 'space.headingProximity'] },
   { name: 'space-columns', scope: 'pv', keys: ['space.columns', 'space.orphanActions', 'space.farActions'] },

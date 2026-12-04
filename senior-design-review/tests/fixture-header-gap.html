@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floating header gap fixture</title>
+<link rel="icon" href="data:,">
+<style>
+  html { scroll-padding-top: 96px; }
+  body { margin: 0; font: 18px/1.6 system-ui, sans-serif; color: #111; background: #f4f4f4; }
+  /* a floating pill header as many component kits build it: the sticky <header> is a zero-height, click-through wrapper,
+     the shell inside is transparent with 16px top padding, and only the pill is painted (a faint tint + a 10px blur, which
+     hides what is behind it). Text scrolling under it shows through the 16px strip above and the 40px strips at the sides */
+  #float { position: sticky; top: 0; height: 0; z-index: 50; pointer-events: none; }
+  #float .shell { padding: 16px 40px 0; pointer-events: auto; }
+  #float .pill { background: rgba(11, 27, 43, 0.06); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #0b1b2b; border-radius: 999px; height: 64px; display: flex; align-items: center; gap: 24px; padding: 0 24px; }
+  #float a { color: #0b1b2b; text-decoration: none; }
+  main { max-width: 1200px; margin: 0 auto; padding: 104px 0 24px; }
+  main p { margin: 0 0 12px; padding: 0 0; }
+  #phone-field { font-size: 14px; } #big-field { font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 24px; }
+</style>
+</head>
+<body>
+<header id="float"><div class="shell"><div class="pill"><a href="#">Logo</a><a href="#a">Services</a><a href="#b">About</a><a href="#c">Contact</a></div></div></header>
+<main>
+  <p><label>Email <input id="phone-field" type="email"></label> <label>Name <input id="big-field" type="text"></label></p>
+  <div class="grid" id="grid"></div>
+  <p><a id="padded-link" href="#">Link far down: scroll-padding-top keeps it clear of the header</a></p>
+</main>
+<script>
+  const g = document.getElementById('grid');
+  for (let i = 0; i < 240; i++) { const p = document.createElement('p'); p.textContent = 'Footer link number ' + i; g.appendChild(p); }
+</script>
+</body>
+</html>
