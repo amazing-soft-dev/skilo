@@ -67,7 +67,7 @@ Never leave the user thinking something ran when it did not.
 
 ### 4. Capture a baseline
 
-Collect the numbers in "Measurement" for the areas in scope. A failing build, typecheck or test suite is finding number one. Before reporting a failing test, run it again alone with one worker: a test that passes alone and fails only beside others is timing-sensitive, a smaller and different finding than broken behavior.
+Collect the numbers in "Measurement" for the areas in scope. When dead code or duplication is in scope, include production source lines, the confirmed-unused count, and the confirmed exact-cluster count. If the first knip run is mostly configuration misses, fix that config and measure again before calling files unused. Do not start deletions while the baseline in the target area is already failing, and do not ignore a finding to shrink a count. A failing build, typecheck or test suite is finding number one. Before reporting a failing test, run it again alone with one worker: a test that passes alone and fails only beside others is timing-sensitive, a smaller and different finding than broken behavior.
 
 ### 5. Audit the areas in scope
 
@@ -88,11 +88,11 @@ Use "Report format". Deliver it in the conversation, then save the same report u
 
 ### 8. Implement (fix mode)
 
-Follow the project's own contribution process: issue, branch naming, commit format, required local checks. One finding per change, so each can be reviewed and reverted alone. After each change run the project's checks, then re-measure the metric the finding targeted. If it did not move, revert and say so. Finish with a before/after table, then update each finding's status in the profile.
+Follow the project's own contribution process: issue, branch naming, commit format, required local checks. One finding per change, so each can be reviewed and reverted alone. After each change run the project's checks, then re-measure the one metric the finding named before the edit. If that metric did not move, revert and say so. Name it in the finding: unreachable production source uses production lines (tests, generated files, and build output excluded) or the confirmed-unused count, and the deletion stays when that count falls even if gzip is unchanged because the bundler had already dropped the file; an export used only inside its own file is unexported rather than deleted, and that is measured by the unused-export count; code present in a built client script uses the gzip size of the scripts that page references, counted only when the code was in the built script beforehand; a timing uses the same build, data, and throttling over more than one run, and a change smaller than the spread between runs is not a gain; duplicated logic uses the confirmed-cluster count defined in Area D. Deleting comments, blank lines, or reflowing code does not move these metrics. Keep intentional tuning values and validation guards. Finish with a before/after table, then update each finding's status in the profile.
 
 ### 9. Guard against regression
 
-For each metric that improved, propose the lightest check that keeps it there, extending gates the project already has before adding new ones.
+For each metric that improved, propose the lightest check that keeps it there, extending gates the project already has before adding new ones. For a dead-code or duplication win, the check holds the confirmed-unused count at the post-fix number and stops a known exact cluster from gaining another copy. Do not add a production-line budget, and do not require the count to reach zero while findings were left on purpose.
 
 ### 10. Improve this skill
 
@@ -246,7 +246,7 @@ Report "used only by tests" as its own category: that is either a deliberately e
 - Copy-pasted logic: validation, data fetching, formatting, metadata builders.
 - Wrappers with a single caller that add nothing.
 
-Consolidate duplication only when the copies change for the same reason. Three real copies is a reasonable threshold. Shared helpers left inside a dead feature's folder should move before the folder is deleted.
+A confirmed cluster is three or more exact copies of the same logic for which you can name one change that would have to land in every copy. Cite every copy as path:line. If you cannot name that change, leave the copies. Renamed and similar clones are leads, reported apart from the cluster count. When jscpd cannot run, search for the repeated statements rather than the identifiers, and count a hit only when that same change lands in each hit. Keep the copy that is most complete and best tested, and put it in a module the callers already share. If the only home would be a new module imported by unrelated features, leave the copies. Remove a wrapper with a single caller that adds nothing; keep one that a test uses as a seam until you ask. Move a helper that live code still calls out of a dead feature's folder before deleting the folder.
 
 ### E. Architecture and maintainability
 
@@ -303,15 +303,15 @@ Only when asked: key events fire once, forms ask for no more than needed, consen
 | --- | --- | --- | --- |
 | Core Web Vitals | Field data (Search Console, real-user monitoring) | Lighthouse or the project's own throttled test on a production build, labeled lab data | LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 at the 75th percentile |
 | Client JavaScript per page | The project's budget script or the framework's analyzer | Gzip the scripts referenced by built HTML | Budget from baseline; flag heaviest pages |
-| Unused code and deps | `knip`; Python: `vulture`, `ruff --select F401,F841`, `deptry` | Import-graph script plus repo-wide search | Zero confirmed unused |
-| Duplication | `jscpd` | Targeted search for repeated logic | Fix top clusters |
+| Unused code and deps | `knip`; Python: `vulture`, `ruff --select F401,F841`, `deptry` | Import-graph script plus repo-wide search | Zero newly confirmed unused after the fix. Measure production lines or the unused count. Unexport a same-file export instead of deleting it. Use bundle gzip only when the code is present in a built client script. |
+| Duplication | `npx jscpd --reporters ai --min-lines 10 --min-tokens 100 --gitignore --silent -o <dir outside the repo>`. Run once. Exact clones only. A failed run is not measured and is not retried through a subagent. | Search for the repeated statements. Count a match only when one named change would land in every copy. | Each confirmed exact cluster removed, or left with a reason. Renamed and similar clones stay out of this count. |
 | Circular deps | `madge --circular` | Import-graph script | Zero |
 | Types | The project's typecheck script | An alternate build of the compiler already installed | Zero errors; few suppressions |
 | Complexity | Linter complexity rule; `ruff --select C901`, `radon` | Syntax-tree script counting lines and branches per function | Flag outliers only |
 | Vulnerabilities | `npm audit --omit=dev`, `pip-audit` | Not measurable offline; say so | No high or critical in production deps |
 | Accessibility | The project's axe tests, or `@axe-core/cli` | Manual code review, labeled as such | Zero serious violations |
 | Tests and CI | Per-step durations of a recent green run from the CI provider, ranked by share of the run | Read the workflow files | Report baseline; flag a step over 10% that guards something most changes do not touch |
-| Source size | Lines of production source, excluding tests, generated files and build output | Same | Report only |
+| Source size | Lines of production source, excluding tests, generated files and build output | Same | Report production lines. Record them when dead code or duplication is in scope. They are evidence, not a budget. |
 
 Lab scores are for debugging; field data decides whether users have a good experience. Interaction responsiveness barely shows in lab runs.
 
