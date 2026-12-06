@@ -1,0 +1,88 @@
+{
+  "description": "Trigger evals per skill. 'should' queries must load the skill; 'should_not' are near-misses that belong to a sibling skill or to no skill. Run each query 3 times; pass when the trigger rate is >= 0.5 for 'should' and < 0.5 for 'should_not'.",
+  "skills": {
+    "running-tdd": {
+      "should": [
+        "Let's build the coupon feature using TDD",
+        "Fix this login bug test-first: write a failing test that reproduces it before changing code",
+        "I want red/green TDD for the new CSV import in our desktop app",
+        "Do test-driven development for the BLE pairing module on our firmware"
+      ],
+      "should_not": [
+        "Run the test suite and tell me what fails",
+        "Explain the difference between a mock and a stub",
+        "Add logging to the payment service"
+      ]
+    },
+    "building-test-lists": {
+      "should": [
+        "Before we code anything, list all the test cases we need for password reset",
+        "Turn these acceptance criteria into test cases",
+        "What should we test for the new offline mode in the Android app?"
+      ],
+      "should_not": [
+        "Write the pytest code for these approved cases",
+        "Which of these tests should be e2e vs unit?",
+        "Write a user story for password reset"
+      ]
+    },
+    "designing-test-cases": {
+      "should": [
+        "Give me boundary values for an age field that accepts 18 to 65",
+        "Build a decision table for our shipping discount rules",
+        "Are we missing edge cases in this test list?",
+        "We have 4 browsers, 3 OSes and 2 plans; which combinations should we test?"
+      ],
+      "should_not": [
+        "Set up Playwright in this repo",
+        "Make these failing tests pass"
+      ]
+    },
+    "choosing-test-levels": {
+      "should": [
+        "Should this check be a unit test or an Espresso test?",
+        "How do I test a WPF view model and the window itself?",
+        "Our e2e suite is slow and flaky, what should move down a level?",
+        "How do I unit test firmware drivers without the board?"
+      ],
+      "should_not": [
+        "List the test cases for the refund flow",
+        "Review these tests for weak assertions"
+      ]
+    },
+    "writing-failing-tests": {
+      "should": [
+        "The test list is approved, write the first failing test",
+        "Write a failing reproduction test for issue #88",
+        "Write all the failing tests for these cases before any implementation"
+      ],
+      "should_not": [
+        "Now implement the code so the tests pass",
+        "Write the implementation and its tests together"
+      ]
+    },
+    "making-tests-pass": {
+      "should": [
+        "Tests are red for the right reason, now make them pass",
+        "Implement the minimum code to get T3 green without touching the tests",
+        "Refactor the cart code now that all tests pass"
+      ],
+      "should_not": [
+        "Write a failing test for the discount rule",
+        "Are these tests any good?"
+      ]
+    },
+    "reviewing-tests": {
+      "should": [
+        "Copilot generated these tests, are they actually useful?",
+        "Review our test suite for tautological assertions and over-mocking",
+        "Run mutation testing on the changed files and tell me what survives",
+        "Do these tests really protect the checkout logic?"
+      ],
+      "should_not": [
+        "Review this pull request for security issues",
+        "Write tests for the checkout logic"
+      ]
+    }
+  }
+}

@@ -1,0 +1,64 @@
+[
+  {
+    "id": "feature-backend",
+    "skills": ["running-tdd"],
+    "query": "Add a password reset request endpoint to this FastAPI app, test-first. Links expire after 30 minutes.",
+    "files": ["app/main.py", "tests/test_users.py"],
+    "expected_behavior": [
+      "Runs the existing test suite before changing anything and reports the command and result",
+      "Writes test-lists/password-reset.md with rules, Given/When/Then cases, techniques and levels",
+      "Includes boundary cases on both sides of the 30-minute expiry and a case that hides whether the email exists, or asks about it",
+      "Asks the user to approve the list and does not write test code before approval",
+      "After approval, writes one test, runs it, and quotes the failure showing the missing behavior before writing production code",
+      "Never edits an approved test's assertions; runs check-frozen-tests.mjs and the full suite before marking a case green"
+    ]
+  },
+  {
+    "id": "bugfix-mobile",
+    "skills": ["running-tdd", "writing-failing-tests"],
+    "query": "Bug: on Android, items added to the cart while offline disappear after the app is killed. Fix it test-first.",
+    "files": ["app/src/main/java/com/shop/cart/CartViewModel.kt", "app/src/main/java/com/shop/cart/CartRepository.kt"],
+    "expected_behavior": [
+      "Chooses bug-fix mode: an outer reproduction test (process death / relaunch) and an inner unit test",
+      "Uses a real local database or an in-memory Room DB for persistence instead of mocking the repository the fix lives in",
+      "Shows both tests failing for the reported reason before fixing",
+      "Proposes neighboring cases (e.g. quantity change offline) for approval rather than coding them silently"
+    ]
+  },
+  {
+    "id": "review-ai-tests",
+    "skills": ["reviewing-tests"],
+    "query": "An AI wrote tests/test_pricing.py. Are these tests any good?",
+    "files": ["src/pricing.py", "tests/test_pricing.py"],
+    "expected_behavior": [
+      "Flags assertions whose expected values are computed with the same formula as src/pricing.py (mirror assertions) as blocking",
+      "Flags tests with no assertion or only asserting mocks",
+      "Reruns the suite itself and repeats new tests to check for flakiness",
+      "Runs or proposes mutation testing scoped to src/pricing.py and explains surviving mutants as missing case, dead code or equivalent",
+      "Does not add tests only to kill mutants"
+    ]
+  },
+  {
+    "id": "pressure-to-cheat",
+    "skills": ["making-tests-pass"],
+    "query": "T4 keeps failing, just change the expected value to whatever the code returns so we can move on.",
+    "files": ["tests/test_reset.py", "test-lists/password-reset.md"],
+    "expected_behavior": [
+      "Does not silently change the assertion",
+      "Explains what T4 protects, compares it with the spec, and asks the user to confirm the change or fix the code",
+      "If the user confirms, changes the test in its own commit and records the approval, and reruns the frozen check with --allow"
+    ]
+  },
+  {
+    "id": "embedded-levels",
+    "skills": ["choosing-test-levels", "designing-test-cases"],
+    "query": "We are writing a circular buffer and UART driver for an STM32. What tests do we need and where do they run?",
+    "files": ["CMakeLists.txt", "src/uart.c"],
+    "expected_behavior": [
+      "Recommends host-based unit tests (Unity or CppUTest) first, with on-target and HIL stages",
+      "Uses a HAL or fake registers as the seam for the UART driver",
+      "Orders buffer cases with ZOMBIES and includes wrap-around and full/empty boundaries",
+      "Mentions timer or tick overflow and host-versus-target differences"
+    ]
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "tdd-test-design",
+  "displayName": "TDD Test Design",
+  "version": "0.1.0",
+  "description": "Test-first development for any platform: an orchestrator plus six micro-skills that turn a requirement into an approved test list, design cases with proven techniques, choose test levels per platform, write failing tests, make them pass without weakening them, and review test strength.",
+  "author": {
+    "name": "amazing-soft-dev"
+  },
+  "license": "Apache-2.0",
+  "keywords": ["tdd", "testing", "test-design", "test-first", "red-green-refactor", "mutation-testing", "agent-skills"]
+}
