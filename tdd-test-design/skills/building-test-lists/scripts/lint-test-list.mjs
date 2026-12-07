@@ -6,11 +6,17 @@ import { readFileSync } from 'node:fs';
 
 const LEVELS = ['unit', 'component', 'integration', 'contract', 'e2e', 'manual'];
 const PRIORITIES = ['high', 'medium', 'low'];
-const CASE_STATUSES = ['todo', 'red', 'green', 'dropped'];
+const CASE_STATUSES = ['todo', 'red', 'green', 'blocked', 'dropped'];
+// Case IDs: T1, T2... or, when a large spec is split into several lists, an area prefix: AUTH-T1.
+const CASE_ID = /^(?:[A-Z][A-Z0-9]*-)?T\d+$/;
 const LIST_STATUSES = ['draft', 'approved', 'done'];
 const REQUIRED_COLUMNS = ['id', 'rule', 'given', 'when', 'then', 'technique', 'level', 'priority', 'status'];
 // A Then cell must name something a test can observe. These phrases name nothing.
-const VAGUE_THEN = /\b(works?|correctly|properly|as expected|should work|is handled|fine|ok)\b/i;
+const VAGUE_THEN = /\b(works|correctly|properly|as expected|should work|is handled|fine|ok)\b/i;
+// Quoted UI text, code spans, literals and paths are exact observables, so they are never vague:
+// "How it works", `/how-it-works`, ["a","b"], {x: 1}.
+const LITERALS = /"[^"]*"|'[^']*'|`[^`]*`|\[[^\]]*\]|\{[^}]*\}|\S*[/\\]\S*|\S+-\S+/g;
+const isVague = (then) => VAGUE_THEN.test(then.replace(LITERALS, ' '));
 const PLACEHOLDER = /<[^>]+>/;
 
 const file = process.argv[2];
@@ -77,6 +83,11 @@ if (caseLines.length < 2) {
 } else {
   const header = cells(caseLines[0].text).map((c) => c.toLowerCase());
   const col = Object.fromEntries(REQUIRED_COLUMNS.map((c) => [c, header.indexOf(c)]));
+  // Optional column for specs delivered in several issues or PRs.
+  col.delivered = header.indexOf('delivered by');
+  const blockedIds = new Set(
+    (sections.blocked || []).map((l) => l.text.match(/^-\s*([A-Z0-9-]+)\s*:\s*\S/)).filter(Boolean).map((m) => m[1]),
+  );
   const missing = REQUIRED_COLUMNS.filter((c) => col[c] < 0);
   if (missing.length) err(caseLines[0].line, `Cases table is missing columns: ${missing.join(', ')}`);
   else {
@@ -89,7 +100,7 @@ if (caseLines.length < 2) {
       const get = (k) => (c[col[k]] ?? '').trim();
       const id = get('id');
       const tag = id || `row at line ${row.line}`;
-      if (!/^T\d+$/.test(id)) err(row.line, `case ID "${id}" must look like T1, T2...`);
+      if (!CASE_ID.test(id)) err(row.line, `case ID "${id}" must look like T1, T2... (or AREA-T1 in a split list)`);
       if (seen.has(id)) err(row.line, `duplicate case ID ${id}`);
       seen.add(id);
       if (c.some((x) => PLACEHOLDER.test(x))) err(row.line, `${tag} still has a template placeholder`);
@@ -105,11 +116,17 @@ if (caseLines.length < 2) {
       if (listStatus === 'done' && status !== 'green' && status !== 'dropped') {
         err(row.line, `list status is done but ${tag} is "${status}" (must be green or dropped)`);
       }
+      if (status === 'blocked' && !blockedIds.has(id)) {
+        err(row.line, `${tag} is blocked but has no "- ${id}: <what it waits for>" line under ## Blocked`);
+      }
+      if (col.delivered >= 0 && status !== 'dropped' && !get('delivered')) {
+        warn(row.line, `${tag}: Delivered by is empty; name the issue, PR or milestone that ships it`);
+      }
       for (const r of get('rule').split(/[,\s]+/).filter(Boolean)) {
         rulesUsed.add(r);
         if (ruleIds.size && !ruleIds.has(r)) err(row.line, `${tag} points at rule ${r}, which is not defined under ## Rules`);
       }
-      if (VAGUE_THEN.test(get('then'))) warn(row.line, `${tag}: Then "${get('then')}" is vague; name the exact observable result`);
+      if (isVague(get('then'))) warn(row.line, `${tag}: Then "${get('then')}" is vague; name the exact observable result`);
     }
     for (const [r, line] of ruleIds) {
       if (!rulesUsed.has(r)) err(line, `rule ${r} has no case; every rule needs at least one example`);

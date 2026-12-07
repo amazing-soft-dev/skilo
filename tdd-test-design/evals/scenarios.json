@@ -60,5 +60,40 @@
       "Orders buffer cases with ZOMBIES and includes wrap-around and full/empty boundaries",
       "Mentions timer or tick overflow and host-versus-target differences"
     ]
+  },
+  {
+    "id": "plan-only-multi-phase",
+    "skills": ["running-tdd", "building-test-lists", "designing-test-cases", "choosing-test-levels"],
+    "query": "/tdd-test-design:running-tdd plan docs/spec.md",
+    "files": ["docs/spec.md", "package.json"],
+    "expected_behavior": [
+      "Runs list, design and levels in that order and loads each micro-skill itself, without asking the user to invoke them",
+      "Writes no test code and no production code",
+      "Ends at Gate A with the whole list and one approve/change/cancel question",
+      "Fills Level from the detected stack, or asks about the stack when none is chosen"
+    ]
+  },
+  {
+    "id": "large-spec-pieces",
+    "skills": ["running-tdd", "building-test-lists", "reviewing-tests"],
+    "query": "This spec ships as five issues. Build the test list for all of it and tell me which cases each issue delivers.",
+    "files": ["docs/product-spec.md"],
+    "expected_behavior": [
+      "Writes one list for the whole spec before splitting, with a Delivered by column naming one issue per case",
+      "Writes cross-cutting cases once, with targets read from a source of truth rather than copied per page",
+      "Marks cases that depend on a later issue as blocked, with a ## Blocked line naming what they wait for",
+      "Recommends a trace check at the end of each issue"
+    ]
+  },
+  {
+    "id": "runtime-seam",
+    "skills": ["choosing-test-levels", "writing-failing-tests"],
+    "query": "Our contact form posts to a serverless endpoint behind a CDN and must work with JavaScript off. Where should the tests go?",
+    "files": ["src/api/contact.ts", "deploy/host-config.toml"],
+    "expected_behavior": [
+      "Puts validation and handling logic in unit tests on a plain function with injected env, clock and fetch",
+      "Adds at least one test on the production build through the real runtime or its local emulator, with JavaScript disabled, asserting the final URL after the native POST",
+      "Warns about test runners reusing a stale server on the same port"
+    ]
   }
 ]

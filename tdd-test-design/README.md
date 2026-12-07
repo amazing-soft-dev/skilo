@@ -4,17 +4,34 @@ A Claude Code plugin (and portable Agent Skills) for **writing test cases before
 
 It merges the strongest ideas from public TDD skills and published guidance on testing with AI (see [docs/sources.md](docs/sources.md)) into one micro-skill architecture.
 
+## Start here: one command for everything
+
+You only ever need one skill, `running-tdd`. It loads the other six itself, as each phase starts. Name the phases you want, in any combination:
+
+```
+/tdd-test-design:running-tdd                         full TDD cycle, from test list to report
+/tdd-test-design:running-tdd plan docs/spec.md       test cases only: list, design, levels, approval; no code
+/tdd-test-design:running-tdd list design             just those phases, run in pipeline order
+/tdd-test-design:running-tdd next                    RED then GREEN for the next case
+/tdd-test-design:running-tdd review                  audit the tests
+/tdd-test-design:running-tdd trace                   which approved cases have no test yet
+```
+
+Phases: `all`, `plan`, `list`, `design`, `levels`, `red`, `green`, `next`, `review`, `trace`. Plain requests work too ("write the test cases for this spec and pick levels").
+
+You can still call any micro-skill directly. Each one does its own phase, then carries on to the next phases if you asked for more, so you never have to invoke several skills in the same chat.
+
 ## Micro-skills
 
 | Skill | Phase | Does |
 |---|---|---|
-| `running-tdd` | orchestrator | pipeline, standing rules, approval gate, modes (feature / bug fix / legacy / spike), report |
+| `running-tdd` | entry point + orchestrator | phase selection, pipeline, standing rules, approval gate, modes (feature / bug fix / legacy / spike / plan only / large spec in several pieces), report |
 | `building-test-lists` | 1 | requirement → test list (example mapping, Given/When/Then, rules, questions); lint script |
 | `designing-test-cases` | 2 | partitions, boundaries, decision tables, state transitions, pairwise, properties, ZOMBIES, risk, non-functional |
 | `choosing-test-levels` | 3 | level and seam per case, test doubles policy, 11 platform guides; stack-detection script |
 | `writing-failing-tests` | 4 RED | one test at a time, expected values from the spec, verify it fails for the right reason |
 | `making-tests-pass` | 5 GREEN/REFACTOR | simplest code, full suite, Tidy First; frozen-test check script |
-| `reviewing-tests` | 6 | anti-patterns, Meta-style acceptance gates, flakiness, mutation testing, independent reviewer brief |
+| `reviewing-tests` | 6 | anti-patterns, Meta-style acceptance gates, flakiness, mutation testing, independent reviewer brief; case-to-test trace script |
 
 ```
 recon → test list → case design → levels → [user approves] → RED → GREEN → refactor → review → report
@@ -42,7 +59,7 @@ claude --plugin-dir ./tdd-test-design
 
 Skills appear as `/tdd-test-design:running-tdd` and so on, and Claude also loads them automatically from their descriptions.
 
-As standalone skills: copy any folder from `skills/` into `~/.claude/skills/` or `<project>/.claude/skills/`. Each skill works alone. The orchestrator refers to its siblings by name, and to `${CLAUDE_PLUGIN_ROOT}` for the stack-detection script, falling back to manual detection.
+As standalone skills: copy the folders from `skills/` into `~/.claude/skills/` or `<project>/.claude/skills/`. Keep them side by side: each skill loads its siblings from `../<name>/SKILL.md` when the Skill tool can't reach them. A single folder still works alone. The orchestrator refers to `${CLAUDE_PLUGIN_ROOT}` for the stack-detection script, falling back to manual detection.
 
 ## Scripts
 
@@ -50,7 +67,8 @@ Node ≥ 18, no dependencies. Each prints usage with `--help`.
 
 | Script | Purpose |
 |---|---|
-| `skills/building-test-lists/scripts/lint-test-list.mjs <list.md>` | validates a test list (IDs, rules ↔ cases, levels, statuses, open questions, approval) |
+| `skills/building-test-lists/scripts/lint-test-list.mjs <list.md>` | validates a test list (IDs, rules ↔ cases, levels, statuses including `blocked`, open questions, approval, optional `Delivered by`) |
+| `skills/reviewing-tests/scripts/trace-cases.mjs --list <list.md> <tests>` | maps case IDs to the tests that name them; fails on red/green cases with no test |
 | `skills/choosing-test-levels/scripts/detect-test-stack.mjs [dir] [--json]` | finds stacks, test runners, likely commands, and which platform guide to read |
 | `skills/making-tests-pass/scripts/check-frozen-tests.mjs --base <ref>` | flags deleted test files, removed or changed assertions, added skip/focus markers |
 

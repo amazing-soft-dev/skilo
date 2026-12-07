@@ -7,6 +7,13 @@ description: Turns a requirement, user story, issue or bug report into a test li
 
 A test list is Kent Beck's first TDD step: every behavior you expect to verify, written down before any test code. Here it is also the contract the user approves and the shared state that the other micro-skills update.
 
+## Where this fits
+
+Phase 1 of the `running-tdd` pipeline: list → design → levels → approval → red → green → review. It also works on its own.
+- If the user asked only for a list, write it, then offer the next phase in one line.
+- If they asked for more ("and the edge cases", "and which level", "a full test plan", "all of it"), carry on yourself. Load the next skill, `designing-test-cases`, with the Skill tool as `tdd-test-design:designing-test-cases`, or read `../designing-test-cases/SKILL.md` next to this skill's folder. Never ask the user to invoke it.
+- If they asked for the whole TDD cycle, load `running-tdd` the same way and let it drive.
+
 ## Checklist
 
 ```
@@ -46,6 +53,15 @@ Copy [assets/test-list-template.md](assets/test-list-template.md) to `test-lists
 - **Cover the unhappy paths.** For each rule, include at least one invalid input or refusal case.
 - **Seams.** Agree on the public entry points with the user: function, endpoint, screen, command or message. Note what each seam catches and what it misses.
 - **Out of scope.** List what you deliberately don't test, and why.
+- **Cross-cutting cases** (every page has no accessibility violations, every endpoint needs auth, every screen fits at the smallest width): write each once. In Given, name where the full set of targets comes from, such as a route table, sitemap or registry, rather than copying the case per target.
+- **Guard cases** keep things that refer to each other consistent: content that cites an ID in a register, links that must resolve, config keys the code reads, docs that name commands. Use Technique `guard`. They catch drift that no single feature test sees.
+
+### Large specs
+
+When the spec is a whole product or ships in several issues or PRs, follow "Large spec delivered in several pieces" in `running-tdd`'s [modes](../running-tdd/references/modes.md). In short:
+- Write one list for the whole spec before the work is split. Split a very large list into area files with ID prefixes (`AUTH-T1`).
+- Add the optional `Delivered by` column.
+- Mark cases that wait on a later piece as `blocked`, with a line under `## Blocked`.
 
 ### 4. Ask
 
@@ -68,6 +84,8 @@ For anything with branching rules, numeric ranges, states or many inputs, pass t
 - An LLM that writes tests from code asserts the code's current, possibly buggy, behavior (Konstantinou et al., 2024). That is why the list comes from the spec.
 - Don't turn the list into test code yet. Beck counts converting every item into a concrete test up front as a classic mistake. The list holds the ideas; the code comes one slice at a time.
 - During coding, add a newly discovered case under "Discovered while coding". It joins Cases only after the user approves it.
+- When a decision changes after approval (stack, host, dependency, an answer), revise only the affected cases, mark them `(changed <date>)` and get just those re-approved (`running-tdd`, Gate A).
+- A list can be correct and still go stale: a case whose test was never written. Run the trace check (`reviewing-tests`, step 5) at the end of each piece of work, not only at the end of the project.
 
 ## Files
 

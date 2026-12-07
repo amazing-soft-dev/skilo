@@ -23,6 +23,10 @@
 
 - Q1: <question for the user> Answer: <leave blank until answered>
 
+## Blocked
+
+- <only if a case has status blocked: "T7: waits for <what>, delivered by <issue or PR>". Delete this section otherwise>
+
 ## Out of scope
 
 - <behavior deliberately not covered, and why>

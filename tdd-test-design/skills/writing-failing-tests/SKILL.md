@@ -7,6 +7,13 @@ description: Writes approved test cases as failing tests, one at a time, and pro
 
 Input: an **approved** test list and the next case with status `todo`. Output: one test that fails for the expected reason, and the case set to `red`.
 
+## Where this fits
+
+Phase 4 (RED) of the `running-tdd` pipeline: list → design → levels → approval → red → green → review.
+- No approved list? Stop and load `running-tdd`, which runs the planning phases and Gate A first.
+- If the user asked only for failing tests, write them, then offer GREEN in one line.
+- If they asked for the cycle ("and make it pass", "next case", "all of it"), carry on yourself. Load `making-tests-pass` with the Skill tool as `tdd-test-design:making-tests-pass`, or read `../making-tests-pass/SKILL.md` next to this skill's folder. Never ask the user to invoke it.
+
 ## Checklist (per case)
 
 ```
@@ -31,7 +38,7 @@ Before writing the body, write down which wrong production change this test woul
 ### 3. Write the test
 
 Follow [references/test-anatomy.md](references/test-anatomy.md):
-- Name it after the behavior: `refuses_withdrawal_above_balance`, or "refuses withdrawal above balance".
+- Name it after the behavior, and include the case ID: `T7: refuses withdrawal above balance`, `test_t7_refuses_withdrawal_above_balance`, or a parameter ID `T7-above-balance`. The ID is how the trace check (`reviewing-tests`, step 5) links tests to the list.
 - Use one Arrange / Act / Assert (Given / When / Then), mirroring the case row.
 - Start by writing the assertion, then work backward to the act and the arrangement. This is where you decide the interface, from the caller's side.
 - Take expected values as literals from the case row or the spec. Never compute them with the code under test, or with the same formula it uses.
@@ -64,6 +71,9 @@ In slice mode, commit tests and code together per case, or the RED commit first 
 - A test that can only fail by crashing (no assertion) is not a test.
 - Async UI and network tests fail randomly when they sleep. Wait on conditions and inject clocks: [references/waiting-and-time.md](references/waiting-and-time.md).
 - If one test needs more than one assertion to describe a single behavior (status code and body), that's fine. Two behaviors in one test are not.
+- Write and edit test code with the file-editing tools, not with shell heredocs, `sed` or `echo`. Quotes, backslashes, `$` and backticks get silently rewritten by the shell, and the corrupted test may still run and fail for the wrong reason.
+- A selector or pattern that matches more than you meant makes a test pass or fail for the wrong reason, for example a page-wide heading count that includes a widget's heading, or a regex over raw HTML that matches an injected script. When a new test fails, read what it actually matched before blaming the missing behavior.
+- A case that can only be observed through the host or runtime layer (redirects, HTTP methods, headers, scripts disabled) fails for the right reason only on the production build with the real runtime. On the dev server it may pass or fail for unrelated reasons.
 
 ## Files
 

@@ -28,10 +28,15 @@ High × high cases get every boundary, every invalid partition, a contract test 
 | **Offline and mobile** | no network, flaky network, airplane mode toggled mid-request; app killed and restored; permission denied, then granted later; low storage; battery saver |
 | **Upgrade and data** | old saved data or schema still loads; migration is reversible or at least safe; a new field missing from old clients |
 | **Observability** | the failure is logged with enough context; the user-facing message is actionable |
+| **Secrets and config** | a secret (webhook URL, key, token) never appears in a response body, error page or log line, even when the upstream call fails. Assert it with a spy logger and the raw body. A required config value that is missing gives a clear refusal (for example 503 "not configured"), not a crash or a silent success |
+| **Abuse controls** | rate limit: the Nth request in the window passes, the N+1th is refused with a retry hint, and the window resets after expiry. Do refused requests count? Where is the counter kept (per process or shared)? Bot traps, such as a honeypot field, drop silently without telling the bot |
+| **Degraded capability** | scripts disabled, slow hydration, network lost, storage unavailable, permission denied, optional service not configured. The core task still works, or fails with a clear message. For progressive enhancement, test both paths: the enhanced one and the plain one, such as a form posted without scripts |
+| **Host and platform layer** | the CDN, static-asset layer, proxy or framework adapter in front of your code: does a POST reach your handler or get a 405 first? Redirect status and final URL, including the trailing-slash policy. Custom 404 status and body. Security headers present on every response type. Cache headers on hashed assets. These only show up through the real runtime or its local emulator (`choosing-test-levels`) |
+| **Content and references** | links resolve; IDs cited in content exist in their register; no placeholder text ("TBD", "lorem", "[name]") ships; required pages and files (privacy, security contact, robots) exist |
 
 ## Writing these cases
 
-Use the Technique column (`security`, `a11y`, `concurrency`, `time`, `i18n`, `performance`, `error`), and give each one an observable Then:
+Use the Technique column (`security`, `a11y`, `concurrency`, `time`, `i18n`, `performance`, `error`, `degraded`, `guard`), and give each one an observable Then:
 
 ```
 | T30 | R1 | user Bob, logged in | GET /orders/<Ana's order id> | 404 (not 403, so existence isn't leaked) | security | integration | high |

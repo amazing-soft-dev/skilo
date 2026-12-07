@@ -26,6 +26,10 @@ Contents: Blocking · Weakening · Coupling · Waste · Quick test for each test
 | Happy path only | no invalid partitions or boundaries | add cases (`designing-test-cases`) |
 | Vacuous property | `assume()` rejects most inputs | build valid generators |
 | Snapshot rubber-stamp | large snapshot updated without review | small targeted snapshots; review each diff |
+| Over-wide selector | page-wide count or text match that also hits headers, widgets or injected scripts | scope to the region; assert on roles and rendered text |
+| Vacuous negative | "secret not in body" with no check that a response arrived | anchor with a positive assertion first |
+| Hand-copied target list | a11y or link check loops over a fixed array of pages | read targets from the route table, sitemap or build output |
+| Wrong runtime | host-layer behavior (redirects, methods, headers) tested on the dev server | production build through the real runtime or its emulator |
 
 ## Coupling: breaks when it shouldn't
 
@@ -46,6 +50,7 @@ Contents: Blocking · Weakening · Coupling · Waste · Quick test for each test
 | one test checking several behaviors ("and" in the name) | split it |
 | sleeps and long timeouts | condition waits, fake clock |
 | order-dependent tests | own data per test |
+| tests that can't be traced to a case (no ID in the name) | add the case ID so `trace-cases.mjs` can see it |
 
 ## Quick test for each test
 

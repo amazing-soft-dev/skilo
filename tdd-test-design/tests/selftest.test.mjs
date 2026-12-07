@@ -274,3 +274,157 @@ describe('detect-test-stack', () => {
     assert.match(r.out, /no test stack/i);
   });
 });
+
+describe('lint-test-list: blocked cases, prefixed IDs, delivery column', () => {
+  const blocked = VALID.replace('| T3 | R3 | link issued at 10:00 | used at 10:29:59 | password form shown | boundary | unit | high | todo |',
+    '| T3 | R3 | link issued at 10:00 | used at 10:29:59 | password form shown | boundary | unit | high | blocked |');
+
+  test('accepts a blocked case that names what it waits for', () => {
+    const r = lintText(blocked.replace('## Discovered while coding', '## Blocked\n\n- T3: waits for the token store (issue #151)\n\n## Discovered while coding'));
+    assert.equal(r.code, 0, r.out);
+  });
+
+  test('rejects a blocked case with no entry under ## Blocked', () => {
+    const r = lintText(blocked);
+    assert.equal(r.code, 1);
+    assert.match(r.out, /T3.*## Blocked/);
+    assert.doesNotMatch(r.out, /status "blocked" is not one of/);
+  });
+
+  test('rejects done while a case is blocked', () => {
+    const done = blocked.replace('- Status: approved', '- Status: done')
+      .replace(/\| (todo|red) \|/g, '| green |')
+      .replace('## Discovered while coding', '## Blocked\n\n- T3: waits for the token store\n\n## Discovered while coding');
+    const r = lintText(done);
+    assert.equal(r.code, 1);
+    assert.match(r.out, /done.*T3|T3.*done/i);
+  });
+
+  test('accepts area-prefixed case IDs such as AUTH-T1', () => {
+    const r = lintText(VALID.replace(/\| T(\d) \|/g, '| AUTH-T$1 |'));
+    assert.equal(r.code, 0, r.out);
+  });
+
+  test('rejects malformed IDs such as T-1', () => {
+    const r = lintText(VALID.replace('| T4 |', '| T-4 |'));
+    assert.equal(r.code, 1);
+    assert.match(r.out, /T-4/);
+  });
+
+  test('does not call a Then vague for quoted UI text, paths or "Work" as a noun', () => {
+    const r = lintText(VALID.replace('password form shown',
+      'link "How it works" leads to /how-it-works; field `Work email` shows "Looks fine"'));
+    assert.equal(r.code, 0, r.out);
+    assert.doesNotMatch(r.out, /WARN/);
+  });
+
+  test('accepts an optional Delivered by column', () => {
+    const withCol = VALID
+      .replace('| Priority | Status |', '| Priority | Status | Delivered by |')
+      .replace('|----------|--------|', '|----------|--------|--------------|')
+      .replace(/\| (todo|red|green) \|\n/g, '| $1 | #42 |\n');
+    const r = lintText(withCol);
+    assert.equal(r.code, 0, r.out);
+    assert.doesNotMatch(r.out, /WARN/);
+  });
+
+  test('warns when a Delivered by cell is empty', () => {
+    const withCol = VALID
+      .replace('| Priority | Status |', '| Priority | Status | Delivered by |')
+      .replace('|----------|--------|', '|----------|--------|--------------|')
+      .replace(/\| (todo|red|green) \|\n/g, '| $1 |  |\n');
+    const r = lintText(withCol);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /WARN.*delivered by/i);
+  });
+});
+
+describe('trace-cases', () => {
+  const TRACE = join(root, 'skills/reviewing-tests/scripts/trace-cases.mjs');
+  function project(files) {
+    const dir = tmp('tc-');
+    for (const [p, c] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, p)), { recursive: true });
+      writeFileSync(join(dir, p), c);
+    }
+    return dir;
+  }
+  const list = { 'test-lists/reset.md': VALID };
+
+  test('passes when every red and green case has a test that names its ID', () => {
+    const dir = project({ ...list,
+      'tests/reset.test.js': "test('T1: queues one email', () => {});\ntest('T2 hides unknown emails', () => {});\n" });
+    const r = run(TRACE, ['--list', 'test-lists/reset.md', 'tests'], dir);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /TRACE-OK/);
+  });
+
+  test('fails when a green case has no test', () => {
+    const dir = project({ ...list, 'tests/reset.test.js': "test('T2: hides unknown emails', () => {});\n" });
+    const r = run(TRACE, ['--list', 'test-lists/reset.md', 'tests'], dir);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /GAP.*T1/);
+  });
+
+  test('lists todo cases without tests as not started, without failing', () => {
+    const dir = project({ ...list, 'tests/reset.test.js': "test('T1', () => {});\ntest('T2', () => {});\n" });
+    const r = run(TRACE, ['--list', 'test-lists/reset.md', 'tests'], dir);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /T3/);
+    assert.match(r.out, /T4/);
+  });
+
+  test('warns about IDs in tests that the list does not define', () => {
+    const dir = project({ ...list, 'tests/reset.test.js': "test('T1', () => {});\ntest('T2', () => {});\ntest('T9: extra', () => {});\n" });
+    const r = run(TRACE, ['--list', 'test-lists/reset.md', 'tests'], dir);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /WARN.*T9/);
+  });
+
+  test('does not count T1 inside T10 or AT1', () => {
+    const dir = project({ ...list, 'tests/reset.test.js': "test('T10 and AT1 and T2', () => {});\n" });
+    const r = run(TRACE, ['--list', 'test-lists/reset.md', 'tests'], dir);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /GAP.*T1\b/);
+  });
+
+  test('warns when a dropped case still has a test', () => {
+    const dropped = VALID.replace('| boundary | unit | high | todo |\n| T4', '| boundary | unit | high | dropped |\n| T4');
+    const dir = project({ 'test-lists/reset.md': dropped, 'tests/reset.test.js': "test('T1', () => {});\ntest('T2', () => {});\ntest('T3', () => {});\n" });
+    const r = run(TRACE, ['--list', 'test-lists/reset.md', 'tests'], dir);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /WARN.*T3.*dropped/i);
+  });
+
+  test('ignores node_modules and build output', () => {
+    const dir = project({ ...list, 'tests/reset.test.js': "test('T2', () => {});\n",
+      'node_modules/x/a.test.js': "test('T1', () => {});\n", 'dist/a.test.js': "test('T1', () => {});\n" });
+    const r = run(TRACE, ['--list', 'test-lists/reset.md', '.'], dir);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /GAP.*T1/);
+  });
+
+  test('reads several lists with area-prefixed IDs', () => {
+    const a = VALID.replace(/\| T(\d) \|/g, '| AUTH-T$1 |');
+    const b = VALID.replace(/\| T(\d) \|/g, '| PAY-T$1 |').replace(/\| (red|green) \|/g, '| todo |');
+    const dir = project({ 'lists/a.md': a, 'lists/b.md': b,
+      'tests/a.spec.ts': "test('AUTH-T1', () => {});\ntest('AUTH-T2', () => {});\n" });
+    const r = run(TRACE, ['--list', 'lists/a.md', '--list', 'lists/b.md', 'tests'], dir);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /PAY-T1/);
+  });
+
+  test('prints a JSON report with --json', () => {
+    const dir = project({ ...list, 'tests/reset.test.js': "test('T2', () => {});\n" });
+    const r = spawnSync(process.execPath, [TRACE, '--json', '--list', 'test-lists/reset.md', 'tests'], { cwd: dir, encoding: 'utf8' });
+    const j = JSON.parse(r.stdout);
+    assert.deepEqual(j.gaps, ['T1']);
+    assert.deepEqual(j.covered.T2, ['tests/reset.test.js']);
+  });
+
+  test('fails with usage help when no list is given', () => {
+    const r = run(TRACE, []);
+    assert.equal(r.code, 2);
+    assert.match(r.out, /usage/i);
+  });
+});

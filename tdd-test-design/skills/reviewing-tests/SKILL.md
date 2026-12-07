@@ -7,6 +7,12 @@ description: Audits tests, AI-written or human, for strength and honesty. It che
 
 The last phase of `running-tdd`, and also usable on its own for any suite. The question is: **would these tests fail if the code were wrong?**
 
+## Where this fits
+
+Phase 6 of the `running-tdd` pipeline: list → design → levels → approval → red → green → review. It works on any suite, with or without a test list.
+- Blocking findings send cases back to RED: load `writing-failing-tests` (Skill tool `tdd-test-design:writing-failing-tests`, or `../writing-failing-tests/SKILL.md` next to this skill's folder) when the user wants them fixed. Missing cases go back to `building-test-lists` for approval first. Never ask the user to invoke a skill by name.
+- When the user asks only "are all cases covered?", run step 5 (trace) alone.
+
 ## Checklist
 
 ```
@@ -14,7 +20,7 @@ The last phase of `running-tdd`, and also usable on its own for any suite. The q
 - [ ] 2. Evidence is real (runs from this session; nothing fake)
 - [ ] 3. Acceptance gates: builds, passes, not flaky (5/5), adds value
 - [ ] 4. Anti-pattern scan per test
-- [ ] 5. Traceability: every approved case has a test; every test has a case
+- [ ] 5. Traceability: trace-cases.mjs shows no gaps; every test has a case
 - [ ] 6. Mutation check: mental, plus a tool when available
 - [ ] 7. Findings reported; hollow cases set back to todo
 ```
@@ -52,10 +58,17 @@ Go through each test with [references/anti-patterns.md](references/anti-patterns
 
 ### 5. Traceability
 
-Map tests to the list's case IDs, using names, parameter IDs or comments:
+Run the trace check first. It maps the list's case IDs to the test files that name them:
+
+```
+node <this skill>/scripts/trace-cases.mjs --list test-lists/<feature>.md [--list <more.md>] <test dirs>
+```
+
+`GAP` lines (a red or green case that no test names) fail the run. `WARN` lines flag IDs used in tests but missing from the list, and dropped cases that still have tests. Without Node, search the test files for each ID by hand. Then judge each mapping, using names, parameter IDs or comments:
 - An approved case with no test is a **gap**.
 - A test with no case is either an unapproved behavior or a duplicate. Ask the user.
 - A case whose test can't fail for its named break is **hollow**. Set it back to `todo`.
+- A cross-cutting test (every page, every endpoint) that reads its targets from a hand-copied list is a **gap** waiting to happen. Check that it reads them from the source of truth, and that the newest targets are included.
 
 ### 6. Mutation check
 
@@ -81,3 +94,4 @@ For each finding, give the test, the problem, the concrete fix, and the case ID 
 | [references/acceptance-gates.md](references/acceptance-gates.md) | step 3, or when a test is flaky |
 | [references/mutation-testing.md](references/mutation-testing.md) | step 6 |
 | [assets/reviewer-brief.md](assets/reviewer-brief.md) | step 1: the brief to give a reviewer subagent |
+| `scripts/trace-cases.mjs` | step 5 (run with `--help`; don't read it) |

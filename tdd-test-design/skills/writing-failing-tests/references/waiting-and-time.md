@@ -20,6 +20,8 @@ A polling helper, from obra/superpowers "condition-based-waiting":
 
 A fixed delay is acceptable only when timing itself is the behavior, such as debounce or a rate limit. Even then, prefer a fake clock.
 
+**Readiness signals.** When the thing under test becomes interactive asynchronously (a hydrated web component, an app finishing startup, a service warming up), have it expose a signal the test can wait on: an attribute such as `data-ready`, a health endpoint, a log line, an idling resource. Interacting before that point tests a half-started system, and the result depends on machine speed.
+
 ## Control time
 
 - Inject a clock: `now()` function, `Clock` / `TimeSource` / `java.time.Clock` / Swift `Clock` / Go interface.

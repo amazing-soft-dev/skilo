@@ -16,6 +16,8 @@ Name the behavior and its condition, not the method.
 
 Follow the repo's naming style (snake_case, backticks in Kotlin, string names in JS/Swift). A failing test's name should tell a reader what broke without opening the file.
 
+Put the case ID from the test list in the name or parameter ID, for example `T12: shows "Link expired" after 30 minutes`. Then `trace-cases.mjs` (in `reviewing-tests`) can prove every approved case has a test, and a failure in CI points straight at the case. One test can cover several IDs when they are rows of one parameterized test.
+
 ## Structure
 
 One behavior per test, in three visible parts:
@@ -44,6 +46,8 @@ One behavior per test, in three visible parts:
 - Prefer specific matchers that print the actual value on failure: `assertThat(list).containsExactly(...)`, `toEqual`, `#expect(a == b)`. Avoid `assertTrue(x == y)`.
 - Check what must **not** change too: the balance is unchanged after a refused withdrawal; no email is queued.
 - Don't assert on incidental details: exact log wording, private fields, call order that doesn't matter. Those are change detectors that break on every refactor.
+- **Scope the query to what the case is about.** Find the region first (a section, a landmark, a dialog, a JSON field), then assert inside it. Whole-page or whole-document queries pick up headers, footers, injected scripts and framework state.
+- **Negative assertions need a positive anchor.** "No secret in the response" passes vacuously if the request never ran. First assert that the response arrived (status, a known field), then assert what must be absent.
 
 ## Data
 

@@ -19,17 +19,26 @@ The lint script checks these rules. If you can't run it, check them by hand.
 
 | Column | Allowed values / rule |
 |---|---|
-| ID | `T1`, `T2`… unique. Never renumber: later phases and commits refer to IDs |
+| ID | `T1`, `T2`… unique. In a list split across files, add an area prefix: `AUTH-T1`. Never renumber: later phases, tests and commits refer to IDs |
 | Rule | `R1`, or `R1, R3` |
 | Given | the state before: data, user, time, device state. Concrete values |
 | When | exactly one action or event |
 | Then | an observable result: return value, response, stored state, emitted event, UI text, exit code, log, message on the wire |
-| Technique | how the case was chosen: `zombies-zero`, `zombies-one`, `zombies-many`, `partition`, `boundary`, `decision-table`, `state-transition`, `pairwise`, `property`, `error`, `security`, `a11y`, `concurrency`, `time`, `i18n`, `performance`, `characterization`, `regression`, `example` |
+| Technique | how the case was chosen: `zombies-zero`, `zombies-one`, `zombies-many`, `partition`, `boundary`, `decision-table`, `state-transition`, `pairwise`, `property`, `error`, `security`, `a11y`, `concurrency`, `time`, `i18n`, `performance`, `degraded` (a capability is missing: scripts off, offline, permission denied), `guard` (things that refer to each other stay consistent), `characterization`, `regression`, `example` |
 | Level | `unit`, `component`, `integration`, `contract`, `e2e`, `manual` |
 | Priority | `high`, `medium`, `low`, from risk: likelihood × impact |
-| Status | `todo` → `red` → `green`, or `dropped` (give the reason under Out of scope) |
+| Status | `todo` → `red` → `green`; `blocked` (waits on work not built yet; needs a line under `## Blocked`); or `dropped` (give the reason under Out of scope) |
+| Delivered by | optional column: the issue, PR or milestone that ships the case. Use it when one spec is delivered in several pieces. The lint warns when a cell is empty |
 
-`done` requires every case to be `green` or `dropped`.
+`done` requires every case to be `green` or `dropped`. A `blocked` case keeps the list from being `done`.
+
+## Blocked section
+
+`- T<n>: <what the case waits for, and which piece delivers it>`. Required for every `blocked` case. Remove the line when the case goes back to `todo`.
+
+## Tracing cases to tests
+
+Put the case ID in each test's name or parameter ID: `test('T7: refuses an expired link')`, `pytest.param(..., id="T7-expired")`. `reviewing-tests/scripts/trace-cases.mjs` then finds red or green cases that no test names.
 
 ## Open questions
 

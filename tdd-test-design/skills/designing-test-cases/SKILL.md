@@ -7,6 +7,13 @@ description: Expands each behavior in a test list into concrete cases using syst
 
 Picks the cases, not the code. The input is a draft test list from `building-test-lists`; the output is the same list with more cases, each tagged with the technique that produced it.
 
+## Where this fits
+
+Phase 2 of the `running-tdd` pipeline: list → design → levels → approval → red → green → review. It also works on its own, on any list or existing suite.
+- No list yet? Load `building-test-lists` first, then continue here.
+- If the user asked only for case design, do it, then offer the next phase in one line.
+- If they asked for more ("and pick the levels", "full test plan"), carry on yourself. Load `choosing-test-levels` with the Skill tool as `tdd-test-design:choosing-test-levels`, or read `../choosing-test-levels/SKILL.md` next to this skill's folder. Never ask the user to invoke it.
+
 ## Checklist
 
 ```
@@ -28,8 +35,17 @@ Picks the cases, not the code. The input is a draft test list from `building-tes
 | a law that holds for all inputs (parse/print, sort, encode) | property-based | [references/properties.md](references/properties.md) |
 | a collection or a new component, where you need a build order | ZOMBIES | [references/zombies.md](references/zombies.md) |
 | anything that can fail, be abused, be slow or be raced | risk + non-functional | [references/risk-and-nonfunctional.md](references/risk-and-nonfunctional.md) |
+| a capability the user may not have (scripts, network, permission, storage, a feature flag, an optional config value) | degraded-mode partitions: with it, without it, and losing it midway | [references/risk-and-nonfunctional.md](references/risk-and-nonfunctional.md) |
+| one rule that applies to every page, screen, endpoint or command | one cross-cutting case over a target set taken from its source of truth | the section below |
+| things that refer to each other (IDs in a register, links, config keys, docs naming commands) | guard cases | the section below |
+| a hosting platform, proxy, CDN or framework layer between the user and your code | host-layer cases: methods, redirects, trailing slashes, headers, error pages | [references/risk-and-nonfunctional.md](references/risk-and-nonfunctional.md) |
 
 Most rules need two techniques. A typical pair: partitions plus boundaries for the input, and state transitions for its lifecycle.
+
+### Cross-cutting and guard cases
+
+- **Cross-cutting:** "no page has accessibility violations" is one case, not one case per page. Its Given names where the targets come from: the route table, sitemap, build output, command registry or API schema. A hand-copied target list goes stale as soon as someone adds a page. Then design the cases for the check itself, for example 0 violations, and one target missing from the source fails the check.
+- **Guard:** for each pair of things that must agree, write a case that fails when they drift. Examples: every claim ID in the content has a register entry; every internal link resolves; every config key the code reads is documented; a secret named in docs is never committed. Guards are cheap and catch the bugs no single feature test sees.
 
 ## 3. Failure cases are first-class
 

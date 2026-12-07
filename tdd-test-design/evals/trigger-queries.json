@@ -6,7 +6,10 @@
         "Let's build the coupon feature using TDD",
         "Fix this login bug test-first: write a failing test that reproduces it before changing code",
         "I want red/green TDD for the new CSV import in our desktop app",
-        "Do test-driven development for the BLE pairing module on our firmware"
+        "Do test-driven development for the BLE pairing module on our firmware",
+        "Write the test cases for this spec, design the edge cases and pick test levels, but no code yet",
+        "Run list, design and levels on docs/checkout-spec.md",
+        "Which approved test cases still have no test?"
       ],
       "should_not": [
         "Run the test suite and tell me what fails",
@@ -33,10 +36,7 @@
         "Are we missing edge cases in this test list?",
         "We have 4 browsers, 3 OSes and 2 plans; which combinations should we test?"
       ],
-      "should_not": [
-        "Set up Playwright in this repo",
-        "Make these failing tests pass"
-      ]
+      "should_not": ["Set up Playwright in this repo", "Make these failing tests pass"]
     },
     "choosing-test-levels": {
       "should": [
@@ -45,10 +45,7 @@
         "Our e2e suite is slow and flaky, what should move down a level?",
         "How do I unit test firmware drivers without the board?"
       ],
-      "should_not": [
-        "List the test cases for the refund flow",
-        "Review these tests for weak assertions"
-      ]
+      "should_not": ["List the test cases for the refund flow", "Review these tests for weak assertions"]
     },
     "writing-failing-tests": {
       "should": [
@@ -56,10 +53,7 @@
         "Write a failing reproduction test for issue #88",
         "Write all the failing tests for these cases before any implementation"
       ],
-      "should_not": [
-        "Now implement the code so the tests pass",
-        "Write the implementation and its tests together"
-      ]
+      "should_not": ["Now implement the code so the tests pass", "Write the implementation and its tests together"]
     },
     "making-tests-pass": {
       "should": [
@@ -67,22 +61,17 @@
         "Implement the minimum code to get T3 green without touching the tests",
         "Refactor the cart code now that all tests pass"
       ],
-      "should_not": [
-        "Write a failing test for the discount rule",
-        "Are these tests any good?"
-      ]
+      "should_not": ["Write a failing test for the discount rule", "Are these tests any good?"]
     },
     "reviewing-tests": {
       "should": [
         "Copilot generated these tests, are they actually useful?",
         "Review our test suite for tautological assertions and over-mocking",
         "Run mutation testing on the changed files and tell me what survives",
-        "Do these tests really protect the checkout logic?"
+        "Do these tests really protect the checkout logic?",
+        "Check that every case in test-lists/checkout.md has a test that names it"
       ],
-      "should_not": [
-        "Review this pull request for security issues",
-        "Write tests for the checkout logic"
-      ]
+      "should_not": ["Review this pull request for security issues", "Write tests for the checkout logic"]
     }
   }
 }
